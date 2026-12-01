@@ -19,31 +19,40 @@ spec:
           envFrom:
             - secretRef:
                 name: {{ include "vec-eval-mongodb.name" . }}-auth
+          env:
+            - name: SHARD_COUNT
+              value: {{ .Values.shardCount | quote }}
           command:
             - /bin/bash
             - -c
             - |
               set -euo pipefail
-              HOST="{{ include "vec-eval-mongodb.name" . }}-0.{{ include "vec-eval-mongodb.name" . }}.{{ .Release.Namespace }}.svc.cluster.local:27017"
-              until mongosh "mongodb://${HOST}/?directConnection=true" --quiet --eval "db.adminCommand('ping').ok" >/dev/null 2>&1; do
-                sleep 2
+              SVC="{{ include "vec-eval-mongodb.name" . }}"
+              NS="{{ .Release.Namespace }}"
+              for ((i=0; i<SHARD_COUNT; i++)); do
+                HOST="${SVC}-${i}.${SVC}.${NS}.svc.cluster.local:27017"
+                echo "Initializing MongoDB shard ${i} at ${HOST}..."
+                until mongosh "mongodb://${HOST}/?directConnection=true" --quiet --eval "db.adminCommand('ping').ok" >/dev/null 2>&1; do
+                  sleep 2
+                done
+                mongosh "mongodb://${HOST}/?directConnection=true" --quiet --eval "
+                  try { rs.status(); } catch (e) {
+                    rs.initiate({_id: 'rs0', members: [{_id: 0, host: '${HOST}'}]});
+                  }
+                "
+                until mongosh "mongodb://${HOST}/?directConnection=true" --quiet --eval "rs.isMaster().ismaster" | grep -q "true"; do
+                  sleep 2
+                done
+                mongosh "mongodb://${HOST}/?directConnection=true" --quiet --eval "
+                  const adminDb = db.getSiblingDB('admin');
+                  try {
+                    adminDb.createUser({ user: process.env.MONGO_ADMIN_USER, pwd: process.env.MONGO_ADMIN_PASSWORD, roles: [{ role: 'root', db: 'admin' }] });
+                  } catch (e) {}
+                  adminDb.auth(process.env.MONGO_ADMIN_USER, process.env.MONGO_ADMIN_PASSWORD);
+                  try {
+                    adminDb.createUser({ user: process.env.MONGOT_USERNAME, pwd: process.env.MONGOT_PASSWORD, roles: [{ role: 'searchCoordinator', db: 'admin' }, { role: 'readAnyDatabase', db: 'admin' }] });
+                  } catch (e) {}
+                "
               done
-              mongosh "mongodb://${HOST}/?directConnection=true" --quiet --eval "
-                try { rs.status(); } catch (e) {
-                  rs.initiate({_id: 'rs0', members: [{_id: 0, host: '${HOST}'}]});
-                }
-              "
-              until mongosh "mongodb://${HOST}/?directConnection=true" --quiet --eval "rs.isMaster().ismaster" | grep -q "true"; do
-                sleep 2
-              done
-              mongosh "mongodb://${HOST}/?directConnection=true" --quiet --eval "
-                const adminDb = db.getSiblingDB('admin');
-                try {
-                  adminDb.createUser({ user: process.env.MONGO_ADMIN_USER, pwd: process.env.MONGO_ADMIN_PASSWORD, roles: [{ role: 'root', db: 'admin' }] });
-                } catch (e) {}
-                adminDb.auth(process.env.MONGO_ADMIN_USER, process.env.MONGO_ADMIN_PASSWORD);
-                try {
-                  adminDb.createUser({ user: process.env.MONGOT_USERNAME, pwd: process.env.MONGOT_PASSWORD, roles: [{ role: 'searchCoordinator', db: 'admin' }, { role: 'readAnyDatabase', db: 'admin' }] });
-                } catch (e) {}
-              "
+              echo "All ${SHARD_COUNT} MongoDB shard(s) initialized."
 {{- end }}

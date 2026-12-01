@@ -225,7 +225,7 @@ def prepare_public_dataset(
             from sentence_transformers import SentenceTransformer
         except ImportError as exc:
             raise RuntimeError(
-                "source='bge-m3' requires optional ML dependencies: uv sync --extra ml"
+                "source='bge-m3' requires optional ML dependencies: pip install -r requirements-ml.txt"
             ) from exc
 
         model = SentenceTransformer(model_name)

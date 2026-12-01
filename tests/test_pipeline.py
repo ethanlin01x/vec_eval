@@ -14,6 +14,7 @@ import pyarrow.parquet as pq
 import yaml
 
 from vec_eval.adapters.base import DocumentRecord, SearchHit, VectorDBAdapter
+from vec_eval.adapters.sharded_router import ShardedAdapter
 from vec_eval.data.augment_prod import run_prod_augmentation
 from vec_eval.data.ground_truth import build_exact_ground_truth
 from vec_eval.metrics.monitor import (
@@ -23,6 +24,7 @@ from vec_eval.metrics.monitor import (
     parse_memory_to_gib,
 )
 from vec_eval.reports.reporter import generate_comparison_report
+from vec_eval.reports.sharding_reporter import generate_sharding_report
 from vec_eval.workloads.ingestion import run_a1_bulk_load, run_a2_incremental, run_a3_freshness
 from vec_eval.workloads.retrieval import (
     load_query_bundle,
@@ -31,6 +33,7 @@ from vec_eval.workloads.retrieval import (
     run_b3_filtered,
     run_b4_concurrency_and_mixed,
 )
+from vec_eval.workloads.sharding import run_s3_hot_tenant_burst, run_s5_cross_shard_consistency
 
 
 class InMemoryAdapter(VectorDBAdapter):
@@ -319,3 +322,123 @@ def test_full_track2_augmentation_gt_workloads_and_report(tmp_path: Path) -> Non
     assert "Ingestion Summary" in content
     assert "Time-to-Visibility" in content
     assert (tmp_path / "reports" / "charts" / "ann_pareto.png").exists()
+
+
+def test_sharded_router_skew_monitor_and_sharding_report(tmp_path: Path) -> None:
+    # 1. Verify multi-pod shard skew calculation in ResourceMonitor (grouping mongod + mongot per pod)
+    mon = ResourceMonitor(mode="noop", db_name="mongodb", shard_count=2, output_dir=tmp_path)
+    sample = ResourceSample(
+        timestamp=1.0,
+        phase="S3_test",
+        cpu_cores_total=5.0,
+        mem_gib_total=20.0,
+        containers={
+            "vec-eval-mongodb-0/mongod": {"cpu_cores": 1.0, "mem_gib": 3.0},
+            "vec-eval-mongodb-0/mongot": {"cpu_cores": 3.0, "mem_gib": 11.0},
+            "vec-eval-mongodb-1/mongod": {"cpu_cores": 0.4, "mem_gib": 2.0},
+            "vec-eval-mongodb-1/mongot": {"cpu_cores": 0.6, "mem_gib": 4.0},
+        },
+    )
+    mon_summary = mon.summarize([sample], duration_sec=1.0)
+    assert mon_summary["shard_count_observed"] == 2
+    assert mon_summary["per_shard_peak"]["vec-eval-mongodb-0"]["cpu_cores_max"] == 4.0
+    assert mon_summary["per_shard_peak"]["vec-eval-mongodb-1"]["cpu_cores_max"] == 1.0
+    assert mon_summary["shard_cpu_skew_max_over_mean"] == 1.6  # 4.0 / 2.5
+
+    # 2. Prepare small dataset + exact GT
+    dims = 32
+    csv_path = tmp_path / "prod_s.csv"
+    _make_sample_csv(csv_path, n_rows=60, dims=dims)
+    out_dir = tmp_path / "proc_s"
+    cfg = {
+        "input": {
+            "csv_path": str(csv_path),
+            "content_column": "chunk_content",
+            "embedding_column": "chunk_embedding",
+            "expected_dims": dims,
+        },
+        "output": {
+            "dir": str(out_dir),
+            "raw_10k_parquet": str(out_dir / "docs_base.parquet"),
+            "aug_1m_parquet": str(out_dir / "docs_aug.parquet"),
+            "queries_10k_parquet": str(out_dir / "q_base.parquet"),
+            "queries_1m_parquet": str(out_dir / "q_aug.parquet"),
+            "validation_report": str(out_dir / "aug_rep.json"),
+        },
+        "augmentation": {
+            "seed": 7,
+            "target_total_docs": 180,
+            "knn_neighbors": 5,
+            "mixup_alpha_min": 0.15,
+            "mixup_alpha_max": 0.85,
+            "gaussian_noise_std": 0.015,
+            "recombine_segments_min": 2,
+            "recombine_segments_max": 3,
+            "num_queries": 20,
+        },
+        "metadata_synthesis": {
+            "seed": 7,
+            "status_active_ratio": 0.50,
+            "num_categories": 8,
+            "num_tenants": 30,
+            "tenant_zipf_exponent": 1.1,
+            "time_span_days": 365,
+            "start_date": "2025-01-01T00:00:00Z",
+        },
+    }
+    cfg_path = tmp_path / "ds_s.yaml"
+    cfg_path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    run_prod_augmentation(cfg_path, batch_size=60)
+    gt_path = out_dir / "gt_aug.parquet"
+    build_exact_ground_truth(
+        out_dir / "docs_aug.parquet", out_dir / "q_aug.parquet", gt_path, top_k=20, batch_size=60
+    )
+    q_bundle = load_query_bundle(out_dir / "q_aug.parquet", gt_path, limit=15)
+
+    # 3. Run 1-shard baseline + 4-shard (doc_id & tenant_id) and verify S3, S5 & sharding report
+    res_root = tmp_path / "sharded_results"
+    for sc, route in [(1, "doc_id"), (4, "doc_id"), (4, "tenant_id")]:
+        shards = [InMemoryAdapter() for _ in range(sc)]
+        adapter = ShardedAdapter(name="inmemory", shards=shards, routing_strategy=route)
+        adapter.connect()
+        try:
+            a1 = run_a1_bulk_load(
+                adapter, out_dir / "docs_aug.parquet", dims, "load_then_index", 60, "fp32", mon
+            )
+            b1 = run_b1_ann_pareto(adapter, q_bundle, efforts=[20], top_k_values=[10], warmup_queries=2, monitor=mon)
+            assert b1["runs"][0]["recall_at_k"] == 1.0
+            s3 = run_s3_hot_tenant_burst(
+                adapter, q_bundle, ann_effort=20, concurrency=2, hot_tenant_ratio=0.5, total_queries=20, monitor=mon
+            )
+            assert s3["shard_distribution"]["shard_count"] == sc
+            s5 = run_s5_cross_shard_consistency(
+                adapter, q_bundle, ann_effort=20, multipliers=[1.0, 1.5], monitor=mon
+            )
+            assert len(s5["ann_oversampling_sweep"]) == 2
+            assert s5["ann_oversampling_sweep"][0]["recall_at_10"] == 1.0
+        finally:
+            adapter.close()
+
+        rdir = res_root / f"run_s{sc}_{route}"
+        rdir.mkdir(parents=True)
+        (rdir / "summary.json").write_text(
+            json.dumps(
+                {
+                    "run_name": "sharding_test",
+                    "db": "inmemory",
+                    "shard_count": sc,
+                    "routing_strategy": route,
+                    "quantization": "fp32",
+                    "phases": {"a1": a1, "b1": b1, "s3": s3, "s5": s5},
+                }
+            ),
+            encoding="utf-8",
+        )
+
+    rep_path = generate_sharding_report(res_root, tmp_path / "sharded_reports")
+    assert rep_path.exists()
+    rep_text = rep_path.read_text(encoding="utf-8")
+    assert "Strong / Weak Scaling Overview" in rep_text
+    assert "Routing Strategy & Hot-Tenant Skew" in rep_text
+    assert (tmp_path / "sharded_reports" / "charts" / "sharding_scaling.png").exists()
+    assert (tmp_path / "sharded_reports" / "charts" / "sharding_skew.png").exists()

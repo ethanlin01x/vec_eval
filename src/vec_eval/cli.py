@@ -1,4 +1,4 @@
-"""CLI entrypoint (`vec-eval`) for data prep, ground truth, benchmarking, and reporting."""
+"""CLI entrypoint (`vec-eval`) for data prep, ground truth, single/sharded benchmarking, and reporting."""
 
 from __future__ import annotations
 
@@ -15,11 +15,13 @@ from vec_eval.adapters.base import VectorDBAdapter
 from vec_eval.adapters.elasticsearch_adapter import ElasticsearchAdapter
 from vec_eval.adapters.mongodb_adapter import MongoDBAdapter
 from vec_eval.adapters.postgres_adapter import PostgresAdapter
+from vec_eval.adapters.sharded_router import ShardedAdapter
 from vec_eval.data.augment_prod import run_prod_augmentation
 from vec_eval.data.ground_truth import build_exact_ground_truth
 from vec_eval.data.prepare_public import _format_size_tag, run_public_from_config
 from vec_eval.metrics.monitor import ResourceMonitor
 from vec_eval.reports.reporter import generate_comparison_report
+from vec_eval.reports.sharding_reporter import generate_sharding_report
 from vec_eval.workloads.ingestion import run_a1_bulk_load, run_a2_incremental, run_a3_freshness
 from vec_eval.workloads.retrieval import (
     load_query_bundle,
@@ -28,41 +30,109 @@ from vec_eval.workloads.retrieval import (
     run_b3_filtered,
     run_b4_concurrency_and_mixed,
 )
+from vec_eval.workloads.sharding import run_s3_hot_tenant_burst, run_s5_cross_shard_consistency
 
 app = typer.Typer(help="vec_eval: Vector (ANN) & Full-Text Search DB benchmark CLI")
 console = Console()
 
 
-def _create_adapter(db: str, cfg: dict[str, Any]) -> VectorDBAdapter:
+def _create_adapter(
+    db: str,
+    cfg: dict[str, Any],
+    routing_override: str | None = None,
+) -> tuple[VectorDBAdapter, int, str]:
     conns = cfg["connections"]
+    shard_cfg = cfg.get("sharding", {})
+    shard_count = int(shard_cfg.get("shard_count", 1))
+    routing = routing_override or str(shard_cfg.get("routing_strategy", "doc_id"))
+    k_mult = float(shard_cfg.get("per_shard_k_multiplier", 1.0))
+
     if db == "postgres":
         c = conns["postgres"]
-        return PostgresAdapter(
-            dsn=c["dsn"],
-            table_name=c.get("table_name", "documents"),
-            hnsw_m=int(c.get("hnsw_m", 16)),
-            hnsw_ef_construction=int(c.get("hnsw_ef_construction", 128)),
+        shard_dsns = c.get("shard_dsns")
+        if shard_dsns and len(shard_dsns) > 1:
+            shards = [
+                PostgresAdapter(
+                    dsn=dsn,
+                    table_name=c.get("table_name", "documents"),
+                    hnsw_m=int(c.get("hnsw_m", 16)),
+                    hnsw_ef_construction=int(c.get("hnsw_ef_construction", 128)),
+                )
+                for dsn in shard_dsns[:shard_count]
+            ]
+            return (
+                ShardedAdapter(
+                    name="postgres",
+                    shards=shards,
+                    routing_strategy=routing,
+                    per_shard_k_multiplier=k_mult,
+                ),
+                len(shards),
+                routing,
+            )
+        return (
+            PostgresAdapter(
+                dsn=c["dsn"],
+                table_name=c.get("table_name", "documents"),
+                hnsw_m=int(c.get("hnsw_m", 16)),
+                hnsw_ef_construction=int(c.get("hnsw_ef_construction", 128)),
+            ),
+            1,
+            routing,
         )
+
     if db == "mongodb":
         c = conns["mongodb"]
-        return MongoDBAdapter(
-            uri=c["uri"],
-            database=c.get("database", "veceval"),
-            collection=c.get("collection", "documents"),
+        shard_uris = c.get("shard_uris")
+        if shard_uris and len(shard_uris) > 1:
+            shards = [
+                MongoDBAdapter(
+                    uri=uri,
+                    database=c.get("database", "veceval"),
+                    collection=c.get("collection", "documents"),
+                )
+                for uri in shard_uris[:shard_count]
+            ]
+            return (
+                ShardedAdapter(
+                    name="mongodb",
+                    shards=shards,
+                    routing_strategy=routing,
+                    per_shard_k_multiplier=k_mult,
+                ),
+                len(shards),
+                routing,
+            )
+        return (
+            MongoDBAdapter(
+                uri=c["uri"],
+                database=c.get("database", "veceval"),
+                collection=c.get("collection", "documents"),
+            ),
+            1,
+            routing,
         )
+
     if db == "elasticsearch":
         c = conns["elasticsearch"]
-        return ElasticsearchAdapter(
-            url=c["url"],
-            index_name=c.get("index_name", "documents"),
-            refresh_interval=c.get("refresh_interval", "1s"),
-            hnsw_m=int(c.get("hnsw_m", 16)),
-            hnsw_ef_construction=int(c.get("hnsw_ef_construction", 128)),
+        return (
+            ElasticsearchAdapter(
+                url=c["url"],
+                index_name=c.get("index_name", "documents"),
+                refresh_interval=c.get("refresh_interval", "1s"),
+                hnsw_m=int(c.get("hnsw_m", 16)),
+                hnsw_ef_construction=int(c.get("hnsw_ef_construction", 128)),
+                number_of_shards=shard_count,
+                routing_strategy=routing,
+            ),
+            shard_count,
+            routing,
         )
+
     raise typer.BadParameter(f"Unsupported db '{db}'. Choose from: postgres, mongodb, elasticsearch.")
 
 
-def _create_monitor(db: str, cfg: dict[str, Any], out_dir: Path) -> ResourceMonitor:
+def _create_monitor(db: str, cfg: dict[str, Any], shard_count: int, out_dir: Path) -> ResourceMonitor:
     m_cfg = cfg.get("monitor", {})
     mode = m_cfg.get("mode", "noop")
     return ResourceMonitor(
@@ -71,6 +141,7 @@ def _create_monitor(db: str, cfg: dict[str, Any], out_dir: Path) -> ResourceMoni
         interval_sec=float(m_cfg.get("interval_sec", 1.0)),
         mem_limit_gib=float(m_cfg.get("mem_limit_gib", 16.0)),
         cpu_limit_cores=float(m_cfg.get("cpu_limit_cores", 4.0)),
+        shard_count=shard_count,
         docker_containers=m_cfg.get("docker_containers", {}).get(db, []),
         k8s_namespace=m_cfg.get("k8s_namespace", "vec-eval"),
         k8s_pod_selector=m_cfg.get("k8s_pod_selectors", {}).get(db, ""),
@@ -137,11 +208,15 @@ def cmd_build_gt(
 def cmd_run(
     config: Path = typer.Option(Path("configs/benchmark_10k.yaml"), help="Benchmark config YAML"),
     db: str = typer.Option(..., help="Target DB: postgres | mongodb | elasticsearch"),
-    phases: str = typer.Option("a1,a2,a3,b1,b2,b3,b4", help="Comma-separated phases to execute"),
+    phases: str = typer.Option(
+        "a1,a2,a3,b1,b2,b3,b4",
+        help="Comma-separated phases (single: a1..b4; sharded adds: s3,s5)",
+    ),
     quantization: str | None = typer.Option(None, help="Override quantization: fp32|fp16|int8|binary"),
     ingest_mode: str | None = typer.Option(None, help="Override A1 mode: load_then_index|index_while_loading"),
+    routing: str | None = typer.Option(None, help="Override sharding routing: doc_id|tenant_id"),
 ) -> None:
-    """Execute ingestion & retrieval benchmark phases with 1s CPU/Memory monitoring."""
+    """Execute single-node or sharded ingestion & retrieval benchmark phases with CPU/RAM monitoring."""
     with open(config, encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
 
@@ -149,8 +224,12 @@ def cmd_run(
     dims = int(cfg.get("vector_dims", 1024))
     phase_set = {p.strip().lower() for p in phases.split(",") if p.strip()}
 
+    adapter, shard_count, routing_strategy = _create_adapter(db, cfg, routing_override=routing)
     ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-    run_dir = Path(cfg.get("results_dir", "results")) / f"{cfg['run_name']}_{db}_{quant}_{ts}"
+    run_dir = (
+        Path(cfg.get("results_dir", "results"))
+        / f"{cfg['run_name']}_{db}_s{shard_count}_{routing_strategy}_{quant}_{ts}"
+    )
     run_dir.mkdir(parents=True, exist_ok=True)
 
     ds_dir = Path(cfg["dataset_dir"])
@@ -158,13 +237,14 @@ def cmd_run(
     queries_path = ds_dir / cfg["queries_file"]
     gt_path = ds_dir / cfg["ground_truth_file"]
 
-    adapter = _create_adapter(db, cfg)
-    monitor = _create_monitor(db, cfg, run_dir)
+    monitor = _create_monitor(db, cfg, shard_count, run_dir)
     adapter.connect()
 
     summary: dict[str, Any] = {
         "run_name": cfg["run_name"],
         "db": db,
+        "shard_count": shard_count,
+        "routing_strategy": routing_strategy,
         "quantization": quant,
         "vector_dims": dims,
         "started_at_utc": ts,
@@ -175,9 +255,10 @@ def cmd_run(
     try:
         ing_cfg = cfg["workloads"]["ingestion"]
         ret_cfg = cfg["workloads"]["retrieval"]
+        shard_cfg = cfg.get("sharding", {})
 
         if "a1" in phase_set:
-            console.print(f"[bold cyan]Running A1 Bulk Load on {db} ({quant})...[/]")
+            console.print(f"[bold cyan]Running A1 Bulk Load on {db} (S={shard_count}, {quant})...[/]")
             summary["phases"]["a1"] = run_a1_bulk_load(
                 adapter=adapter,
                 docs_parquet=docs_path,
@@ -210,7 +291,7 @@ def cmd_run(
                 monitor=monitor,
             )
 
-        if phase_set.intersection({"b1", "b2", "b3", "b4"}):
+        if phase_set.intersection({"b1", "b2", "b3", "b4", "s3", "s5"}):
             q_bundle = load_query_bundle(
                 queries_parquet=queries_path,
                 ground_truth_parquet=gt_path,
@@ -263,6 +344,28 @@ def cmd_run(
                     mixed_duration_sec=int(ret_cfg["mixed_duration_sec"]),
                     monitor=monitor,
                 )
+
+            if "s3" in phase_set:
+                console.print(f"[bold cyan]Running S3 Hot-Tenant Burst & Shard Skew on {db}...[/]")
+                summary["phases"]["s3"] = run_s3_hot_tenant_burst(
+                    adapter=adapter,
+                    q_bundle=q_bundle,
+                    ann_effort=mid_effort,
+                    concurrency=int(shard_cfg.get("s3_hot_tenant_concurrency", 16)),
+                    hot_tenant_ratio=float(shard_cfg.get("s3_hot_tenant_ratio", 0.50)),
+                    total_queries=int(shard_cfg.get("s3_total_queries", 500)),
+                    monitor=monitor,
+                )
+
+            if "s5" in phase_set:
+                console.print(f"[bold cyan]Running S5 Cross-Shard Recall & BM25 Drift on {db}...[/]")
+                summary["phases"]["s5"] = run_s5_cross_shard_consistency(
+                    adapter=adapter,
+                    q_bundle=q_bundle,
+                    ann_effort=mid_effort,
+                    multipliers=[float(x) for x in shard_cfg.get("s5_k_multipliers", [1.0, 1.5, 2.0])],
+                    monitor=monitor,
+                )
     finally:
         adapter.close()
 
@@ -276,9 +379,19 @@ def cmd_report(
     results_dir: Path = typer.Option(Path("results"), help="Directory containing run folders"),
     output_dir: Path = typer.Option(Path("reports"), help="Output directory for report & charts"),
 ) -> None:
-    """Aggregate benchmark results into comparison_report.md and PNG charts."""
+    """Aggregate Phase 1 benchmark results into comparison_report.md and PNG charts."""
     report_path = generate_comparison_report(results_dir=results_dir, output_dir=output_dir)
     console.print(f"[bold green]Report generated: {report_path}[/]")
+
+
+@app.command("report-sharded")
+def cmd_report_sharded(
+    results_dir: Path = typer.Option(Path("results"), help="Directory containing single & sharded runs"),
+    output_dir: Path = typer.Option(Path("reports"), help="Output directory for sharding report & charts"),
+) -> None:
+    """Aggregate Phase 2 sharding results into sharding_report.md, scaling curves, and skew charts."""
+    report_path = generate_sharding_report(results_dir=results_dir, output_dir=output_dir)
+    console.print(f"[bold green]Sharding report generated: {report_path}[/]")
 
 
 if __name__ == "__main__":

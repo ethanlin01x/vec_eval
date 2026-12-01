@@ -3,6 +3,11 @@ image:
   tag: "8.17.3"
   pullPolicy: IfNotPresent
 
+# Number of Elasticsearch data/master nodes (1 = single-node, 2 or 4 = native multi-node cluster)
+shardCount: 1
+clusterName: "vec-eval-es"
+spreadShardsAcrossNodes: true
+
 service:
   type: ClusterIP
   httpPort: 9200

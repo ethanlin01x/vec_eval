@@ -5,8 +5,9 @@ metadata:
   labels:
     {{- include "vec-eval-postgres.labels" . | nindent 4 }}
 spec:
-  serviceName: {{ include "vec-eval-postgres.name" . }}
-  replicas: 1
+  serviceName: {{ include "vec-eval-postgres.name" . }}-headless
+  replicas: {{ .Values.shardCount }}
+  podManagementPolicy: Parallel
   selector:
     matchLabels:
       {{- include "vec-eval-postgres.selectorLabels" . | nindent 6 }}
@@ -23,9 +24,19 @@ spec:
       tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.affinity }}
+      {{- if .Values.affinity }}
       affinity:
-        {{- toYaml . | nindent 8 }}
+        {{- toYaml .Values.affinity | nindent 8 }}
+      {{- else if and .Values.spreadShardsAcrossNodes (gt (int .Values.shardCount) 1) }}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    {{- include "vec-eval-postgres.selectorLabels" . | nindent 20 }}
+                topologyKey: kubernetes.io/hostname
       {{- end }}
       containers:
         - name: postgres

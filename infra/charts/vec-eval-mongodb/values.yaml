@@ -1,3 +1,7 @@
+# Number of MongoDB (mongod + mongot) shard pods (each shard pod = 4 CPU / 16 GiB combined)
+shardCount: 1
+spreadShardsAcrossNodes: true
+
 mongod:
   image:
     repository: mongodb/mongodb-community-server

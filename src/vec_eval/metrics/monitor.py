@@ -91,6 +91,7 @@ class ResourceMonitor:
         interval_sec: float = 1.0,
         mem_limit_gib: float = 16.0,
         cpu_limit_cores: float = 4.0,
+        shard_count: int = 1,
         docker_containers: list[str] | None = None,
         k8s_namespace: str = "vec-eval",
         k8s_pod_selector: str = "",
@@ -100,8 +101,9 @@ class ResourceMonitor:
         self.mode = mode.lower()
         self.db_name = db_name
         self.interval_sec = max(0.5, float(interval_sec))
-        self.mem_limit_gib = float(mem_limit_gib)
-        self.cpu_limit_cores = float(cpu_limit_cores)
+        self.shard_count = max(1, int(shard_count))
+        self.mem_limit_gib = float(mem_limit_gib) * self.shard_count
+        self.cpu_limit_cores = float(cpu_limit_cores) * self.shard_count
         self.docker_containers = docker_containers or []
         self.k8s_namespace = k8s_namespace
         self.k8s_pod_selector = k8s_pod_selector
@@ -286,7 +288,9 @@ class ResourceMonitor:
         mems = np.array([s.mem_gib_total for s in samples], dtype=np.float64)
 
         per_container: dict[str, dict[str, float]] = {}
+        per_shard_peak: dict[str, dict[str, float]] = {}
         for s in samples:
+            shard_step: dict[str, dict[str, float]] = {}
             for cname, vals in s.containers.items():
                 cur = per_container.setdefault(
                     cname, {"cpu_cores_max": 0.0, "mem_gib_max": 0.0}
@@ -294,8 +298,33 @@ class ResourceMonitor:
                 cur["cpu_cores_max"] = round(max(cur["cpu_cores_max"], vals["cpu_cores"]), 4)
                 cur["mem_gib_max"] = round(max(cur["mem_gib_max"], vals["mem_gib"]), 4)
 
+                # Group K8s `pod/container` into pod-level shard totals (e.g. mongod+mongot in same pod)
+                shard_key = cname.split("/", 1)[0] if "/" in cname else cname
+                st = shard_step.setdefault(shard_key, {"cpu_cores": 0.0, "mem_gib": 0.0})
+                st["cpu_cores"] += vals["cpu_cores"]
+                st["mem_gib"] += vals["mem_gib"]
+
+            for skey, svals in shard_step.items():
+                sp = per_shard_peak.setdefault(
+                    skey, {"cpu_cores_max": 0.0, "mem_gib_max": 0.0}
+                )
+                sp["cpu_cores_max"] = round(max(sp["cpu_cores_max"], svals["cpu_cores"]), 4)
+                sp["mem_gib_max"] = round(max(sp["mem_gib_max"], svals["mem_gib"]), 4)
+
+        cpu_skew = None
+        mem_skew = None
+        if len(per_shard_peak) >= 2:
+            sc = np.array([v["cpu_cores_max"] for v in per_shard_peak.values()], dtype=np.float64)
+            sm = np.array([v["mem_gib_max"] for v in per_shard_peak.values()], dtype=np.float64)
+            if np.mean(sc) > 0:
+                cpu_skew = round(float(np.max(sc) / np.mean(sc)), 3)
+            if np.mean(sm) > 0:
+                mem_skew = round(float(np.max(sm) / np.mean(sm)), 3)
+
         return {
             "monitor_mode": self.mode,
+            "shard_count_configured": self.shard_count,
+            "shard_count_observed": len(per_shard_peak),
             "samples": len(samples),
             "duration_sec": round(duration_sec, 3),
             "cpu_cores_avg": round(float(np.mean(cpus)), 4),
@@ -306,6 +335,9 @@ class ResourceMonitor:
             "mem_gib_p95": round(float(np.percentile(mems, 95)), 4),
             "mem_gib_max": round(float(np.max(mems)), 4),
             "mem_pct_of_limit_max": round(float(np.max(mems) / self.mem_limit_gib * 100.0), 2),
+            "shard_cpu_skew_max_over_mean": cpu_skew,
+            "shard_mem_skew_max_over_mean": mem_skew,
+            "per_shard_peak": per_shard_peak,
             "per_container_peak": per_container,
         }
 

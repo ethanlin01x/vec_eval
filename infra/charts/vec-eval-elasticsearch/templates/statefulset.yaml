@@ -1,12 +1,15 @@
+{{- $shards := int .Values.shardCount -}}
+{{- $name := include "vec-eval-elasticsearch.name" . -}}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  name: {{ include "vec-eval-elasticsearch.name" . }}
+  name: {{ $name }}
   labels:
     {{- include "vec-eval-elasticsearch.labels" . | nindent 4 }}
 spec:
-  serviceName: {{ include "vec-eval-elasticsearch.name" . }}
-  replicas: 1
+  serviceName: {{ $name }}-headless
+  replicas: {{ $shards }}
+  podManagementPolicy: Parallel
   selector:
     matchLabels:
       {{- include "vec-eval-elasticsearch.selectorLabels" . | nindent 6 }}
@@ -23,9 +26,19 @@ spec:
       tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.affinity }}
+      {{- if .Values.affinity }}
       affinity:
-        {{- toYaml . | nindent 8 }}
+        {{- toYaml .Values.affinity | nindent 8 }}
+      {{- else if and .Values.spreadShardsAcrossNodes (gt $shards 1) }}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    {{- include "vec-eval-elasticsearch.selectorLabels" . | nindent 20 }}
+                topologyKey: kubernetes.io/hostname
       {{- end }}
       {{- if .Values.sysctlInitContainer.enabled }}
       initContainers:
@@ -40,8 +53,23 @@ spec:
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           env:
+            - name: cluster.name
+              value: {{ .Values.clusterName | quote }}
+            - name: node.name
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            {{- if eq $shards 1 }}
             - name: discovery.type
               value: single-node
+            {{- else }}
+            - name: discovery.seed_hosts
+              value: "{{ $name }}-headless"
+            - name: cluster.initial_master_nodes
+              value: "{{ range $i, $e := until $shards }}{{ if $i }},{{ end }}{{ $name }}-{{ $i }}{{ end }}"
+            - name: network.host
+              value: "0.0.0.0"
+            {{- end }}
             - name: xpack.security.enabled
               value: "false"
             - name: xpack.ml.enabled
@@ -59,13 +87,13 @@ spec:
             {{- toYaml .Values.resources | nindent 12 }}
           readinessProbe:
             httpGet:
-              path: /_cluster/health
+              path: /_cluster/health?local=true
               port: http
             initialDelaySeconds: 15
             periodSeconds: 5
           livenessProbe:
             httpGet:
-              path: /_cluster/health
+              path: /_cluster/health?local=true
               port: http
             initialDelaySeconds: 30
             periodSeconds: 10

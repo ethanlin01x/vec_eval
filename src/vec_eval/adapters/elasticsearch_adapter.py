@@ -22,6 +22,9 @@ class ElasticsearchAdapter(VectorDBAdapter):
         hnsw_m: int = 16,
         hnsw_ef_construction: int = 128,
         pool_maxsize: int = 64,
+        number_of_shards: int = 1,
+        routing_strategy: str = "doc_id",
+        fts_search_type: str = "query_then_fetch",
     ) -> None:
         self.url = url
         self.index_name = index_name
@@ -29,6 +32,9 @@ class ElasticsearchAdapter(VectorDBAdapter):
         self.hnsw_m = hnsw_m
         self.hnsw_ef_construction = hnsw_ef_construction
         self.pool_maxsize = pool_maxsize
+        self.number_of_shards = max(1, int(number_of_shards))
+        self.routing_strategy = routing_strategy
+        self.fts_search_type = fts_search_type
         self.client: Elasticsearch | None = None
         self.dims: int = 1024
         self.quantization: str = "fp32"
@@ -76,7 +82,7 @@ class ElasticsearchAdapter(VectorDBAdapter):
 
         body = {
             "settings": {
-                "number_of_shards": 1,
+                "number_of_shards": self.number_of_shards,
                 "number_of_replicas": 0,
                 "refresh_interval": initial_refresh,
             },
@@ -106,7 +112,7 @@ class ElasticsearchAdapter(VectorDBAdapter):
         self.client.indices.create(index=self.index_name, body=body)
 
     def _to_action(self, d: DocumentRecord) -> dict[str, Any]:
-        return {
+        action: dict[str, Any] = {
             "_op_type": "index",
             "_index": self.index_name,
             "_id": d.doc_id,
@@ -121,6 +127,9 @@ class ElasticsearchAdapter(VectorDBAdapter):
                 "created_at_ts": d.created_at_ts,
             },
         }
+        if self.routing_strategy == "tenant_id":
+            action["routing"] = d.tenant_id
+        return action
 
     def bulk_insert(self, docs: Sequence[DocumentRecord]) -> None:
         assert self.client is not None
@@ -162,11 +171,14 @@ class ElasticsearchAdapter(VectorDBAdapter):
             return
         if len(docs) == 1:
             d = docs[0]
-            self.client.index(
-                index=self.index_name,
-                id=d.doc_id,
-                document=self._to_action(d)["_source"],
-            )
+            kwargs: dict[str, Any] = {
+                "index": self.index_name,
+                "id": d.doc_id,
+                "document": self._to_action(d)["_source"],
+            }
+            if self.routing_strategy == "tenant_id":
+                kwargs["routing"] = d.tenant_id
+            self.client.index(**kwargs)
         else:
             self.bulk_insert(docs)
 
@@ -219,10 +231,14 @@ class ElasticsearchAdapter(VectorDBAdapter):
         if filter_clauses:
             knn_query["filter"] = filter_clauses
 
-        resp = self.client.search(
-            index=self.index_name,
-            body={"size": int(k), "_source": False, "knn": knn_query},
-        )
+        search_kwargs: dict[str, Any] = {
+            "index": self.index_name,
+            "body": {"size": int(k), "_source": False, "knn": knn_query},
+        }
+        if self.routing_strategy == "tenant_id" and filters and "tenant_id" in filters:
+            search_kwargs["routing"] = str(filters["tenant_id"])
+
+        resp = self.client.search(**search_kwargs)
         return [
             SearchHit(doc_id=str(h["_id"]), score=float(h["_score"] or 0.0))
             for h in resp["hits"]["hits"]
@@ -242,14 +258,38 @@ class ElasticsearchAdapter(VectorDBAdapter):
         if filter_clauses:
             bool_query["filter"] = filter_clauses
 
-        resp = self.client.search(
-            index=self.index_name,
-            body={"size": int(k), "_source": False, "query": {"bool": bool_query}},
-        )
+        search_kwargs: dict[str, Any] = {
+            "index": self.index_name,
+            "search_type": self.fts_search_type,
+            "body": {"size": int(k), "_source": False, "query": {"bool": bool_query}},
+        }
+        if self.routing_strategy == "tenant_id" and filters and "tenant_id" in filters:
+            search_kwargs["routing"] = str(filters["tenant_id"])
+
+        resp = self.client.search(**search_kwargs)
         return [
             SearchHit(doc_id=str(h["_id"]), score=float(h["_score"] or 0.0))
             for h in resp["hits"]["hits"]
         ]
+
+    def get_shard_distribution(self) -> dict[str, Any]:
+        """Return per-shard document counts and doc skew ratio from Elasticsearch _cat/shards."""
+        assert self.client is not None
+        shards = self.client.cat.shards(index=self.index_name, format="json")
+        per_shard: dict[str, int] = {}
+        for s in shards:
+            if s.get("prirep") == "p":
+                sid = f"shard_{s.get('shard', '0')}"
+                per_shard[sid] = int(s.get("docs") or 0)
+        counts = list(per_shard.values())
+        mean_cnt = sum(counts) / len(counts) if counts else 0.0
+        skew = round(max(counts) / mean_cnt, 3) if mean_cnt > 0 else 1.0
+        return {
+            "shard_count": len(per_shard),
+            "routing_strategy": self.routing_strategy,
+            "per_shard_docs": per_shard,
+            "doc_skew_max_over_mean": skew,
+        }
 
     def get_storage_stats(self) -> dict[str, Any]:
         assert self.client is not None

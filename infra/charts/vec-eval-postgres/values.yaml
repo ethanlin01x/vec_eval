@@ -3,6 +3,10 @@ image:
   tag: pg17
   pullPolicy: IfNotPresent
 
+# Number of PostgreSQL shard StatefulSet pods (1 = single-node, 2 or 4 = multi-shard)
+shardCount: 1
+spreadShardsAcrossNodes: true
+
 auth:
   username: veceval
   password: veceval

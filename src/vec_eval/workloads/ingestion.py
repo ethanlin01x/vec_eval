@@ -1,11 +1,10 @@
-"""Part A: Ingestion workloads (A1 Bulk Load, A2 Incremental Ops, A3 Time-to-Visibility)."""
+"""Part A: Ingestion workloads (A1 Bulk, A2 Incremental, A3 Freshness, A4 Post-Churn Health)."""
 
 from __future__ import annotations
 
 import threading
 import time
 import uuid
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -13,42 +12,10 @@ import numpy as np
 import pyarrow.parquet as pq
 from tqdm import tqdm
 
-from vec_eval.adapters.base import DocumentRecord, VectorDBAdapter
+from vec_eval.adapters.base import VectorDBAdapter
 from vec_eval.metrics.eval_metrics import summarize_latencies
 from vec_eval.metrics.monitor import ResourceMonitor
-
-
-def _batch_to_records(batch_dict: dict[str, list[Any]]) -> list[DocumentRecord]:
-    n = len(batch_dict["doc_id"])
-    return [
-        DocumentRecord(
-            doc_id=str(batch_dict["doc_id"][i]),
-            text=str(batch_dict["text"][i]),
-            embedding=[float(x) for x in batch_dict["embedding"][i]],
-            status=str(batch_dict["status"][i]),
-            category=str(batch_dict["category"][i]),
-            tenant_id=str(batch_dict["tenant_id"][i]),
-            created_at=str(batch_dict["created_at"][i]),
-            created_at_ts=int(batch_dict["created_at_ts"][i]),
-        )
-        for i in range(n)
-    ]
-
-
-def _make_probe_doc(doc_id: str, unique_token: str, dims: int, rng: np.random.Generator) -> DocumentRecord:
-    vec = rng.normal(0.0, 1.0, size=dims).astype(np.float32)
-    vec /= max(1e-9, float(np.linalg.norm(vec)))
-    now = datetime.now(UTC)
-    return DocumentRecord(
-        doc_id=doc_id,
-        text=f"Freshness probe document {unique_token} 測試即時寫入可見性",
-        embedding=vec.tolist(),
-        status="active",
-        category="cat_00",
-        tenant_id="tenant_0000",
-        created_at=now.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        created_at_ts=int(now.timestamp()),
-    )
+from vec_eval.workloads.common import batch_to_records, make_probe_doc
 
 
 def run_a1_bulk_load(
@@ -72,7 +39,7 @@ def run_a1_bulk_load(
         t0 = time.perf_counter()
         pbar = tqdm(total=total_rows, desc=f"[{adapter.name}] A1 Bulk Write ({mode})", unit="docs")
         for batch in pf.iter_batches(batch_size=batch_size):
-            recs = _batch_to_records(batch.to_pydict())
+            recs = batch_to_records(batch.to_pydict())
             bt0 = time.perf_counter()
             adapter.bulk_insert(recs)
             batch_latencies_ms.append((time.perf_counter() - bt0) * 1000.0)
@@ -127,11 +94,10 @@ def run_a2_incremental(
         with monitor.track(f"A2_incremental_bs{bs}") as res_stats:
             t0 = time.perf_counter()
             for b_idx in range(n_batches):
-                # 60% insert, 30% update, 10% delete
                 r = b_idx % 10
                 if r < 6 or len(created_ids) < bs:
                     batch_docs = [
-                        _make_probe_doc(
+                        make_probe_doc(
                             f"inc_{bs}_{b_idx}_{j}",
                             f"inctok_{bs}_{b_idx}_{j}",
                             dims,
@@ -147,7 +113,7 @@ def run_a2_incremental(
                 elif r < 9:
                     target_ids = created_ids[:bs]
                     batch_docs = [
-                        _make_probe_doc(tid, f"updtok_{bs}_{b_idx}_{j}", dims, rng)
+                        make_probe_doc(tid, f"updtok_{bs}_{b_idx}_{j}", dims, rng)
                         for j, tid in enumerate(target_ids)
                     ]
                     op_t0 = time.perf_counter()
@@ -163,7 +129,6 @@ def run_a2_incremental(
                     ops_done += len(del_ids)
             elapsed = time.perf_counter() - t0
 
-        # Cleanup remaining synthetic incremental docs
         if created_ids:
             for start in range(0, len(created_ids), 500):
                 adapter.delete(created_ids[start : start + 500])
@@ -213,7 +178,7 @@ def run_a3_freshness(
             while not stop_ev.is_set():
                 loop_t0 = time.perf_counter()
                 docs = [
-                    _make_probe_doc(
+                    make_probe_doc(
                         f"bgfresh_{rate}_{seq}_{j}",
                         f"bgf_{rate}_{seq}_{j}",
                         dims,
@@ -241,7 +206,7 @@ def run_a3_freshness(
                 daemon=True,
             )
             bg_thread.start()
-            time.sleep(1.0)  # Let background load stabilize
+            time.sleep(1.0)
 
         fts_vis_ms: list[float] = []
         ann_vis_ms: list[float] = []
@@ -253,7 +218,7 @@ def run_a3_freshness(
             for p_idx in range(num_probes):
                 tok = f"vprobe{uuid.uuid4().hex[:12]}"
                 doc_id = f"probe_{bg_rate}_{p_idx}_{tok}"
-                doc = _make_probe_doc(doc_id, tok, dims, rng)
+                doc = make_probe_doc(doc_id, tok, dims, rng)
                 probe_ids.append(doc_id)
 
                 adapter.upsert([doc])
@@ -285,7 +250,6 @@ def run_a3_freshness(
             stop_bg.set()
             bg_thread.join(timeout=5.0)
 
-        # Clean up probe and background docs
         all_cleanup = probe_ids + bg_ids
         for start in range(0, len(all_cleanup), 500):
             adapter.delete(all_cleanup[start : start + 500])
@@ -301,3 +265,75 @@ def run_a3_freshness(
         }
 
     return results
+
+
+def run_a4_post_churn(
+    adapter: VectorDBAdapter,
+    docs_parquet: str | Path,
+    q_bundle: dict[str, Any],
+    dims: int,
+    ann_effort: int,
+    churn_ratio: float,
+    monitor: ResourceMonitor,
+    seed: int = 314,
+) -> dict[str, Any]:
+    """A4: Delete & update `churn_ratio` of corpus, then measure bloat & latency before/after maintenance."""
+    rng = np.random.default_rng(seed)
+    storage_before_churn = adapter.get_storage_stats()
+
+    pf = pq.ParquetFile(docs_parquet)
+    total_rows = pf.metadata.num_rows
+    n_churn = max(1, int(total_rows * churn_ratio))
+    all_ids: list[str] = []
+    for batch in pf.iter_batches(batch_size=50_000, columns=["doc_id"]):
+        all_ids.extend(batch.column("doc_id").to_pylist())
+        if len(all_ids) >= n_churn * 2:
+            break
+
+    del_ids = all_ids[:n_churn]
+    upd_ids = all_ids[n_churn : n_churn * 2]
+
+    with monitor.track("A4_churn_ops") as res_churn:
+        t0 = time.perf_counter()
+        for start in range(0, len(del_ids), 500):
+            adapter.delete(del_ids[start : start + 500])
+        for start in range(0, len(upd_ids), 500):
+            chunk = upd_ids[start : start + 500]
+            docs = [make_probe_doc(did, f"churn_{did}", dims, rng) for did in chunk]
+            adapter.upsert(docs)
+        churn_sec = round(time.perf_counter() - t0, 3)
+
+    storage_after_churn = adapter.get_storage_stats()
+
+    q_vecs = q_bundle["query_embedding"][: min(100, len(q_bundle["query_embedding"]))]
+    lats_pre: list[float] = []
+    for v in q_vecs:
+        qt0 = time.perf_counter()
+        adapter.search_ann(v, k=10, effort=ann_effort)
+        lats_pre.append((time.perf_counter() - qt0) * 1000.0)
+
+    with monitor.track("A4_maintenance") as res_maint:
+        maint_timings = adapter.run_maintenance()
+
+    storage_after_maint = adapter.get_storage_stats()
+
+    lats_post: list[float] = []
+    for v in q_vecs:
+        qt0 = time.perf_counter()
+        adapter.search_ann(v, k=10, effort=ann_effort)
+        lats_post.append((time.perf_counter() - qt0) * 1000.0)
+
+    return {
+        "churn_ratio": churn_ratio,
+        "deleted_docs": len(del_ids),
+        "updated_docs": len(upd_ids),
+        "churn_sec": churn_sec,
+        "maintenance_timings_sec": maint_timings,
+        "storage_before_churn": storage_before_churn,
+        "storage_after_churn": storage_after_churn,
+        "storage_after_maintenance": storage_after_maint,
+        "ann_latency_before_maintenance": summarize_latencies(lats_pre),
+        "ann_latency_after_maintenance": summarize_latencies(lats_post),
+        "resources_churn": res_churn,
+        "resources_maintenance": res_maint,
+    }

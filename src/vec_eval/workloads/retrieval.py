@@ -15,7 +15,7 @@ import pyarrow.parquet as pq
 from vec_eval.adapters.base import VectorDBAdapter
 from vec_eval.metrics.eval_metrics import recall_at_k, summarize_latencies
 from vec_eval.metrics.monitor import ResourceMonitor
-from vec_eval.workloads.ingestion import _make_probe_doc
+from vec_eval.workloads.common import make_probe_doc
 
 
 def load_query_bundle(
@@ -311,7 +311,7 @@ def run_b4_concurrency_and_mixed(
         while not stop_ev.is_set():
             lt0 = time.perf_counter()
             docs = [
-                _make_probe_doc(f"mix_{seq}_{j}", f"mixtok_{seq}_{j}", dims, rng)
+                make_probe_doc(f"mix_{seq}_{j}", f"mixtok_{seq}_{j}", dims, rng)
                 for j in range(batch_sz)
             ]
             try:

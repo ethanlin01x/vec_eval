@@ -25,6 +25,41 @@
 
 ## 2. 三家 DB 的開源 Sharding 拓樸對照
 
+```mermaid
+flowchart TB
+    Runner["vec-eval-runner Pod\n(獨立節點 + Metrics RBAC)"]
+    Monitor["ResourceMonitor\n(每秒採集全分片 CPU/RAM + Skew)"]
+    Runner --- Monitor
+
+    subgraph PG["PostgreSQL 4-Shard (16C / 64G)"]
+        PGR["ShardedAdapter\n(doc_id / tenant_id Router)"]
+        PGR --> PG0["pg-0 (4C/16G)"]
+        PGR --> PG1["pg-1 (4C/16G)"]
+        PGR --> PG2["pg-2 (4C/16G)"]
+        PGR --> PG3["pg-3 (4C/16G)"]
+    end
+
+    subgraph MG["MongoDB 4-Shard (16C / 64G)"]
+        MGR["ShardedAdapter\n(doc_id / tenant_id Router)"]
+        MGR --> MG0["mongo-0 (mongod+mongot 4C/16G)"]
+        MGR --> MG1["mongo-1 (mongod+mongot 4C/16G)"]
+        MGR --> MG2["mongo-2 (mongod+mongot 4C/16G)"]
+        MGR --> MG3["mongo-3 (mongod+mongot 4C/16G)"]
+    end
+
+    subgraph ES["Elasticsearch 4-Node Native Cluster (16C / 64G)"]
+        ESS["Service :9200\n(原生 Coordinator + routing)"]
+        ESS --> ES0["es-0 (4C/16G)"]
+        ESS --> ES1["es-1 (4C/16G)"]
+        ESS --> ES2["es-2 (4C/16G)"]
+        ESS --> ES3["es-3 (4C/16G)"]
+    end
+
+    Runner -. 單次僅壓測一家 .-> PGR
+    Runner -. 單次僅壓測一家 .-> MGR
+    Runner -. 單次僅壓測一家 .-> ESS
+```
+
 為確保公平，每個分片節點嚴格維持與 Phase 1 相同的單節點規格：**每分片 `4 vCPU / 16 GiB RAM / 100 GiB PVC`**。  
 當擴展至 $S \in \{1, 2, 4\}$ 個分片時，總叢集資源預算完全一致：
 - **1 Shard**：`4 vCPU / 16 GiB RAM`

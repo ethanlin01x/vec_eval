@@ -21,7 +21,7 @@ class MetadataConfig:
     start_date: str = "2025-01-01T00:00:00Z"
 
 
-def _zipf_probs(n: int, s: float) -> np.ndarray:
+def zipf_probs(n: int, s: float) -> np.ndarray:
     ranks = np.arange(1, n + 1, dtype=np.float64)
     weights = 1.0 / np.power(ranks, s)
     return weights / weights.sum()
@@ -35,7 +35,7 @@ def synthesize_metadata_batch(
 ) -> dict[str, Any]:
     """Generate deterministic metadata columns for a batch of documents."""
     if tenant_probs is None:
-        tenant_probs = _zipf_probs(cfg.num_tenants, cfg.tenant_zipf_exponent)
+        tenant_probs = zipf_probs(cfg.num_tenants, cfg.tenant_zipf_exponent)
 
     status = np.where(rng.random(n_rows) < cfg.status_active_ratio, "active", "archived")
     cat_idx = rng.integers(0, cfg.num_categories, size=n_rows)

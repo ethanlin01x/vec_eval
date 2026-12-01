@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
@@ -11,13 +10,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-
-def _fmt(v: Any) -> str:
-    if v is None:
-        return "N/A"
-    if isinstance(v, float):
-        return f"{v:.3g}"
-    return str(v)
+from vec_eval.reports.common import fmt_val, load_run_summaries
 
 
 def _best_ann_k10(data: dict[str, Any]) -> dict[str, Any] | None:
@@ -118,17 +111,11 @@ def _plot_skew_comparison(runs: list[dict[str, Any]], out_path: Path) -> bool:
 
 def generate_sharding_report(results_dir: str | Path, output_dir: str | Path) -> Path:
     """Aggregate single-node & sharded runs into sharding_report.md with scaling & skew charts."""
-    res_dir = Path(results_dir)
     out_dir = Path(output_dir)
     charts_dir = out_dir / "charts"
     charts_dir.mkdir(parents=True, exist_ok=True)
 
-    runs: list[dict[str, Any]] = []
-    for jf in sorted(res_dir.glob("**/summary.json")):
-        runs.append(json.loads(jf.read_text(encoding="utf-8")))
-
-    if not runs:
-        raise FileNotFoundError(f"No summary.json files found under {res_dir}")
+    runs = load_run_summaries(results_dir)
 
     # Baseline 1-shard QPS & ingest throughput per DB for scaling efficiency calculation
     baselines: dict[str, tuple[float, float]] = {}
@@ -174,9 +161,9 @@ def generate_sharding_report(results_dir: str | Path, output_dir: str | Path) ->
             else "N/A"
         )
         lines.append(
-            f"| {db} | {sc} | {route} | {a1.get('total_docs', '-')} | {_fmt(dps)} | "
-            f"{_fmt(ing_speedup)}x | {_fmt(idx_sec)} | {_fmt(p95)} | {_fmt(qps)} | "
-            f"{_fmt(scale_eff)} | {cpu_ram} |"
+            f"| {db} | {sc} | {route} | {a1.get('total_docs', '-')} | {fmt_val(dps)} | "
+            f"{fmt_val(ing_speedup)}x | {fmt_val(idx_sec)} | {fmt_val(p95)} | {fmt_val(qps)} | "
+            f"{fmt_val(scale_eff)} | {cpu_ram} |"
         )
 
     lines.extend(
@@ -196,12 +183,12 @@ def generate_sharding_report(results_dir: str | Path, output_dir: str | Path) ->
         ann_res = s3.get("ann_resources", {})
         lines.append(
             f"| {d.get('db')} | {d.get('shard_count', 1)} | {d.get('routing_strategy', 'doc_id')} | "
-            f"{_fmt(s3.get('shard_distribution', {}).get('doc_skew_max_over_mean'))} | "
-            f"{_fmt(s3.get('ann_hot_tenant', {}).get('p95_ms'))} | "
-            f"{_fmt(s3.get('ann_normal', {}).get('p95_ms'))} | "
-            f"{_fmt(s3.get('ann_all', {}).get('qps'))} | "
-            f"{_fmt(ann_res.get('shard_cpu_skew_max_over_mean'))} | "
-            f"{_fmt(ann_res.get('shard_mem_skew_max_over_mean'))} |"
+            f"{fmt_val(s3.get('shard_distribution', {}).get('doc_skew_max_over_mean'))} | "
+            f"{fmt_val(s3.get('ann_hot_tenant', {}).get('p95_ms'))} | "
+            f"{fmt_val(s3.get('ann_normal', {}).get('p95_ms'))} | "
+            f"{fmt_val(s3.get('ann_all', {}).get('qps'))} | "
+            f"{fmt_val(ann_res.get('shard_cpu_skew_max_over_mean'))} | "
+            f"{fmt_val(ann_res.get('shard_mem_skew_max_over_mean'))} |"
         )
 
     if has_scale or has_skew:

@@ -71,14 +71,14 @@ Standardized Columns:
 - meta_*        : 依 Production CSV 實際欄位保留 Metadata（例如 tenant_id, category, tags, created_at）
 ```
 
-### 3.2 Track 1：公開中英資料集（1M 筆 × 1024d）
+### 3.2 Track 1：公開中英資料集（10K 試跑 / 1M 正式，1024d）
 
-- **目的**：在真實大規模自然語言分佈下，評估三家的吞吐、記憶體壓力，並透過公開標註集（qrels）量測真實 **ANN Recall@10** 與 **FTS/BM25 NDCG@10**。
-- **資料構成**：
-  - 語料：`zhwiki` + `enwiki` 段落切塊（依中英混合比例組合，共 **1,000,000 筆**，另切 **100K** 作為 Tier 1 快速調參子集）。
-  - 品質子集：混入 **MIRACL (`zh` + `en`)** 帶相關性標註（qrels）的文件與查詢，用於計算 FTS/BM25 的 **NDCG@10 / MRR@10**。
-  - 1024d Embedding：離線統一以開源多語模型 **`BAAI/bge-m3`（1024 維）** 批次產生並儲存（評測時零推論開銷）。
-  - 合成 Metadata：比照 Production 常見型態產生 `tenant_id`（Zipf 偏斜）、`category`（20 類）、`created_at`（1 年期），供四段 Selectivity 過濾測試。
+- **目的**：在真實大規模自然語言分佈下，無需自備 GPU 即可快速驗證三家的吞吐、記憶體壓力、**ANN Recall@10** 與 **FTS/BM25 原文命中表現**。
+- **預設資料來源（零 GPU、免授權、直接串流）**：
+  - Hugging Face **`CohereLabs/wikipedia-2023-11-embed-multilingual-v3`**（`zh` 277 萬筆 + `en` 4,148 萬筆，原生內建 **1024 維 `float32`** 向量），預設按 **65% 中文 + 35% 英文** 串流混排並寫入標準 Parquet。
+  - **查詢向量**：從同一資料流額外切出獨立的 held-out 段落向量（絕不與索引文件重複），確保 Recall@10 測試貼近真實情境。
+  - **選配模式（`--source bge-m3`）**：亦支援從 `wikimedia/wikipedia` 串流文本並以本機 **`BAAI/bge-m3`** 重新編碼 1024d 向量（需安裝 `requirements-ml.txt`）。
+  - **合成 Metadata**：比照 Track 2 產生確定性的 `status`、`category`、`tenant_id`（Zipf 偏斜）與 `created_at`，供四段 Selectivity 過濾測試。
 
 ### 3.3 Track 2：Production 脫敏 CSV（10K 原始 → 1M 科學擴增）
 
@@ -192,42 +192,8 @@ Standardized Columns:
 
 ---
 
-## 5. 專案架構與實作路線圖（`vec_eval`）
+## 5. 延伸文件與執行入口
 
-```text
-vec_eval/
-├── docs/
-│   └── experiment_design.md          # 本實驗設計文件（已定案）
-├── configs/
-│   ├── dataset_prod.yaml             # 10K Production CSV 欄位映射設定
-│   └── benchmark_1m.yaml             # 實驗參數與目標 Recall / 併發設定
-├── infra/
-│   ├── docker-compose/               # 本地開發 & Track 2a (10K) 驗證
-│   │   ├── docker-compose.postgres.yml
-│   │   ├── docker-compose.mongodb.yml    # mongod (RS) + mongot
-│   │   └── docker-compose.elasticsearch.yml
-│   └── charts/                       # K8s Helm Charts (統一 4 CPU / 16 GiB)
-│       ├── vec-eval-postgres/
-│       ├── vec-eval-mongodb/
-│       ├── vec-eval-elasticsearch/
-│       └── vec-eval-runner/
-├── data/
-│   ├── prepare_public.py             # Track 1：公開中英資料 + BGE-M3 1024d
-│   ├── augment_prod.py               # Track 2：10K CSV → 標準 Parquet + 1M 科學擴增
-│   └── build_ground_truth.py         # FAISS Exact KNN Ground Truth
-├── src/
-│   ├── adapters/                     # 統一介面：ingest / upsert / delete / search_ann / search_fts
-│   │   ├── base.py
-│   │   ├── postgres_adapter.py
-│   │   ├── mongodb_adapter.py
-│   │   └── elasticsearch_adapter.py
-│   ├── workloads/                    # A1-A4 Ingestion & Freshness / B1-B5 Retrieval
-│   └── metrics/                      # Recall@K, NDCG@K, Latency, K8s/Docker 資源監控
-└── reports/                          # 自動生成對比圖表與評測總結
-```
-
-### 建議執行順序
-1. **Milestone 1（基礎設施）**：建立 Docker Compose + 三套 K8s Helm Charts（統一 `4 CPU / 16 GiB` 配額），在本地與 K8s 驗證三個 DB 皆可健康啟動與連通。
-2. **Milestone 2（資料管線）**：建立 Track 2 CSV 載入與 `10K → 1M` 擴增腳本、Track 1 公開資料準備腳本，以及 FAISS Exact Ground Truth 生成腳本。
-3. **Milestone 3（Adapter & Benchmark 引擎）**：實作三家 DB Adapter 與 A1–A4 / B1–B5 Workload，先在本地 **Track 2a (10K)** 跑通全流程驗證。
-4. **Milestone 4（K8s 正式 1M 壓測與報告）**：部署至 K8s 執行 Track 1 (1M) 與 Track 2b (1M) 完整評測，自動產出對比報表與選型建議。
+- **實際程式碼架構與模組職責**：請見 [architecture.md](architecture.md)
+- **Phase 2 大規模 Sharding 分片實驗設計**：請見 [sharding_experiment_design.md](sharding_experiment_design.md)
+- **Stage 0–6 逐步操作指令、數據判讀與排錯手冊**：請見 [runbook.md](runbook.md)

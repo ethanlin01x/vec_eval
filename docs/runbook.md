@@ -147,11 +147,11 @@ kubectl create namespace vec-eval
 helm upgrade --install vec-pg infra/charts/vec-eval-postgres -n vec-eval --set shardCount=1
 kubectl rollout status statefulset/vec-eval-postgres -n vec-eval
 
-# 2. 執行標準 FP32 完整評測（A1 Mode 1 Load-then-Index + A2 + A3 + B1–B4）
+# 2. 執行標準 FP32 完整評測（A1 Mode 1 Load-then-Index + A2 + A3 + B1–B4；若需測 A4 異動退化請於 phases 加上 a4）
 helm upgrade --install vec-runner infra/charts/vec-eval-runner -n vec-eval \
   --set image.repository=<your-registry>/vec-eval-runner \
   --set image.tag=latest \
-  --set 'args={run,--config,/app/configs/benchmark_1m.yaml,--db,postgres,--quantization,fp32,--ingest-mode,load_then_index}'
+  --set 'args={run,--config,/app/configs/benchmark_1m.yaml,--db,postgres,--phases,a1\,a2\,a3\,b1\,b2\,b3\,b4\,a4,--quantization,fp32,--ingest-mode,load_then_index}'
 
 # 3. （選做對照）A1 Mode 2：邊建索引邊寫入
 #    args: run --config /app/configs/benchmark_1m.yaml --db postgres --phases a1 --ingest-mode index_while_loading
@@ -174,6 +174,7 @@ helm uninstall vec-pg -n vec-eval
 | **A1 全量寫入與建索引** | • `write_docs_per_sec`、`write_sec`<br>• `index_timings_sec`（`fts_index_sec` / `ann_index_sec`）<br>• `storage.total_gib`<br>• `resources_write` / `resources_index`：`cpu_cores_max`、`mem_gib_max`、`mem_pct_of_limit_max` | • 比較 **Load-then-Index vs. Index-while-Loading** 的總耗時差距。<br>• **紅旗**：若 `mem_pct_of_limit_max > 90%` 或 Pod 發生 `OOMKilled`，代表 1M fp32 已觸及 16 GiB 天花板，務必對照 B5 量化結果。<br>• 針對 MongoDB，看 `per_container_peak` 確認瓶頸在 `mongod` 還是 `mongot`。 |
 | **A2 增量寫入／更新／刪除** | • `batch_size_1 / 50 / 500` 的 `ops_per_sec`<br>• `batch_latency.p50_ms / p95_ms / p99_ms`<br>• `resources.cpu_cores_avg / max` | • 觀察單筆即時寫入（`bs=1`）與小批次（`bs=50`）的吞吐差距。<br>• 確認在 1M 索引已存在時，Update/Delete 是否造成延遲急遽惡化。 |
 | **A3 秒級可見延遲（Freshness）** | • `bg_rate_0 / 50 / 200 / 500` 各自對應的：<br>  - `fts_visibility_ms.p50_ms / p95_ms`<br>  - `ann_visibility_ms.p50_ms / p95_ms`<br>  - `fts_timeout_count`、`ann_timeout_count` | • **核心 SLA 檢驗**：在目標背景寫入速率下，p95 是否守在 **≤ 1,000–2,000 ms**？<br>• **紅旗**：若背景寫入升到 `200/500 docs/s` 時，ES 或 `mongot` 的可見延遲線性飆升甚至出現 timeout，代表索引同步速度跟不上寫入速度。 |
+| **A4 大量異動後退化（Post-Churn）** | • `storage_before_churn` / `storage_after_churn` / `storage_after_maintenance`<br>• `ann_latency_before_maintenance` vs. `after_maintenance`<br>• `maintenance_timings_sec` | • **注意**：A4 會刻意刪除／更新 `churn_ratio`（預設 10%）語料，系統會自動排在所有檢索測試後執行。<br>• 觀察 `VACUUM ANALYZE` / `_forcemerge` / `compact` 耗時與空間回收效益。 |
 | **B1 純 ANN Pareto** | • `recall_at_k`（K=10, 50）<br>• `latency.p50_ms / p95_ms / p99_ms`、`qps`<br>• `charts/ann_pareto.png` | • **公平比較法**：在 Pareto 圖上畫一條 `Recall@10 = 0.95` 垂直線，比較三家達標時的 **p95 延遲、QPS 與 RAM 用量**。<br>• 同時看 `K=50`（未來應用層做 RRF 融合時的候選集成本）。 |
 | **B2 純 FTS / BM25（原文分層）** | • `en` / `zh` / `mixed` 各層的：<br>  - `hit_rate`、`avg_hits_returned`<br>  - `latency.p50_ms / p95_ms`、`qps` | • 比較三家「直接吃中英原文」的能力。<br>• **紅旗**：若某引擎 `en` 命中率高但 `zh` 命中率極低（例如 PG 原生 `tsvector('simple')` 對無空白中文句），這就是選型時必須正視的原生能力落差。 |
 | **B3 Metadata Filter（50% → 0.1%）** | • `filter_50 / 10 / 1 / 0_1` 的：<br>  - `recall_at_k`、`underfill_rate`<br>  - `latency.p95_ms`、`qps`<br>• `charts/filtered_selectivity.png` | • **最容易分出高下的測試**：觀察過濾嚴格到 `1% / 0.1%` 時：<br>  1. `recall_at_k` 是否斷崖下跌？<br>  2. `underfill_rate` 是否 > 0（代表 post-filter 掃完候選仍湊不滿 10 筆）？<br>  3. `p95_ms` 是否比無過濾慢上數倍？ |
@@ -269,3 +270,16 @@ reports/
 | **秒級 Freshness（≤ 1s）為硬性 SLA**、且需要與既有業務資料做強一致交易／Join、且 FTS 以英文／精準詞為主（或願意搭配外掛分詞） | 優先考慮 **PostgreSQL (`pgvector`)**（並評估 `halfvec` 降低 16 GiB 記憶體壓力；若超過單機容量需負擔應用層 Sharding 開發成本）。 |
 | **中英原文 BM25 命中率與相關性要求高**、高度依賴複雜 **Metadata Filter（1% / 0.1%）**、且未來確定需平滑水平擴展至多節點 | 優先考慮 **Elasticsearch**（原生多分片 + 原生 `cjk` BM25 + Pre-filter HNSW + `int8_hnsw`/`bbq_hnsw` 量化；留意 `refresh_interval=1s` 在高寫入下的 CPU 與合併開銷）。 |
 | 現有系統已重度採用 **MongoDB 文件模型**、想在同一生態系中獲得 Lucene BM25 + HNSW | 評估 **MongoDB (`mongod` + `mongot`)**，重點盯緊 **A3 高寫入下的 `mongot` 同步延遲**、**`mongod/mongot` 記憶體切分比** 與多節點運維成本。 |
+
+---
+
+## Stage 6：常見問題排解（Troubleshooting）
+
+| 現象 / 錯誤 | 原因 | 解法 |
+| :--- | :--- | :--- |
+| **K8s 報表中的 CPU / Memory 顯示 `N/A`** | 叢集未安裝 `metrics-server`，或 Runner 缺少 `metrics.k8s.io` 讀取權限 | 先確認 `kubectl top pods -n vec-eval --containers` 有數據；使用 `vec-eval-runner` Helm Chart（已內建 RBAC），或將 `monitor.mode` 改為 `prometheus` 並設定 `prometheus_url`。 |
+| **Elasticsearch Pod 啟動失敗（`max virtual memory areas vm.max_map_count [65530] is too low`）** | K8s 節點未設定 `vm.max_map_count=262144`，或叢集禁止 privileged initContainer | 預設 Helm Chart 會以 initContainer 自動調整；若叢集禁止特權容器，請由維運在 Node 預先設定 `sysctl -w vm.max_map_count=262144` 後再以 `--set sysctlInitContainer.enabled=false` 部署。 |
+| **MongoDB 啟動後 `$vectorSearch` 報錯或建索引逾時** | `mongot` 尚未完成與 `mongod` Replica Set 的初次連線，或 `rs0` 尚未初始化 | 確認 `mongo-rs-init` Job 已 `Completed`，且 `mongot` health 端點（`:8080/health`）回傳 `200 OK` 後再啟動壓測。 |
+| **1M `fp32` 建索引或查詢期間 Pod 發生 `OOMKilled`（16 GiB 上限）** | 1M × 1024d `fp32` + HNSW + FTS 貼近 16 GiB 邊界 | 這是重要的實測結論！記錄 OOM 發生階段後，改用 **B5 量化參數**（PG `--quantization fp16`、ES/Mongo `--quantization int8`）重測，或進入 **Phase 2 Sharding**（`shardCount=2` / `4`）。 |
+| **PostgreSQL 在 B2 的 `zh` 中文原文 `hit_rate` 明顯偏低** | PG 原生 `to_tsvector('simple', text)` 僅依空白與標點切詞，對無空白連續中文字不會自動斷詞 | 屬於「直接吃原文＋PG 原生 FTS」的真實引擎特性，請如實記錄於選型比較表，作為是否需外掛分詞器或選用 ES / `mongot` 的量化依據。 |
+

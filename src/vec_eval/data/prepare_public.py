@@ -3,83 +3,42 @@
 Supports two modes:
 1. `preembedded` (default, zero GPU): Streams `CohereLabs/wikipedia-2023-11-embed-multilingual-v3`
    (`zh` + `en` subsets, native 1024-dim float32 embeddings, >44M total passages).
-2. `bge-m3` (optional `[ml]` extra): Streams `wikimedia/wikipedia` (`zh` + `en`) and encodes
-   locally with `BAAI/bge-m3` (1024-dim).
+2. `bge-m3` (optional `requirements-ml.txt`): Streams `wikimedia/wikipedia` (`zh` + `en`) and
+   encodes locally with `BAAI/bge-m3` (1024-dim).
 """
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
-import pyarrow as pa
 import pyarrow.parquet as pq
 import yaml
 from tqdm import tqdm
 
-from vec_eval.data.augment_prod import (
-    _build_parquet_schema,
-    _extract_query_variants,
-    _to_arrow_table,
+from vec_eval.data.common import (
+    build_parquet_schema,
     l2_normalize,
+    to_arrow_table,
+    write_queries_parquet,
 )
 from vec_eval.data.metadata import (
     MetadataConfig,
-    _zipf_probs,
     calibrate_filter_templates,
     synthesize_metadata_batch,
+    zipf_probs,
 )
 
 
-def _format_size_tag(total_docs: int) -> str:
+def format_size_tag(total_docs: int) -> str:
+    """Format doc counts cleanly as `10k`, `100k`, `1m`, etc."""
     if total_docs % 1_000_000 == 0:
         return f"{total_docs // 1_000_000}m"
     if total_docs % 1_000 == 0:
         return f"{total_docs // 1_000}k"
     return str(total_docs)
-
-
-def _write_public_queries(
-    query_vecs: np.ndarray,
-    corpus_sample_texts: list[str],
-    filter_templates: dict[str, dict[str, Any]],
-    out_path: Path,
-    rng: np.random.Generator,
-) -> None:
-    """Write standardized public queries Parquet with held-out 1024d vectors + En/Zh/Mixed text."""
-    q_count, dims = query_vecs.shape
-    chosen_idx = rng.integers(0, len(corpus_sample_texts), size=q_count)
-    sampled_texts = [corpus_sample_texts[int(i)] for i in chosen_idx]
-    variants = _extract_query_variants(sampled_texts, rng)
-
-    q_tbl = pa.table(
-        {
-            "query_id": pa.array([f"pubq_{i:05d}" for i in range(q_count)], type=pa.string()),
-            "query_embedding": pa.FixedSizeListArray.from_arrays(
-                pa.array(query_vecs.reshape(-1), type=pa.float32()), dims
-            ),
-            "query_text_en": pa.array(variants["query_text_en"], type=pa.string()),
-            "query_text_zh": pa.array(variants["query_text_zh"], type=pa.string()),
-            "query_text_mixed": pa.array(variants["query_text_mixed"], type=pa.string()),
-            "filter_50": pa.array(
-                [json.dumps(filter_templates["selectivity_50"])] * q_count, type=pa.string()
-            ),
-            "filter_10": pa.array(
-                [json.dumps(filter_templates["selectivity_10"])] * q_count, type=pa.string()
-            ),
-            "filter_1": pa.array(
-                [json.dumps(filter_templates["selectivity_1"])] * q_count, type=pa.string()
-            ),
-            "filter_0_1": pa.array(
-                [json.dumps(filter_templates["selectivity_0_1"])] * q_count, type=pa.string()
-            ),
-        }
-    )
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    pq.write_table(q_tbl, out_path, compression="zstd")
 
 
 def prepare_public_dataset(
@@ -100,13 +59,13 @@ def prepare_public_dataset(
 
     out_dir = Path(output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    tag = _format_size_tag(total_docs)
+    tag = format_size_tag(total_docs)
     docs_path = out_dir / f"docs_{tag}.parquet"
     queries_path = out_dir / f"queries_{tag}.parquet"
 
     rng = np.random.default_rng(seed)
     meta_cfg = meta_cfg or MetadataConfig(seed=seed)
-    tenant_probs = _zipf_probs(meta_cfg.num_tenants, meta_cfg.tenant_zipf_exponent)
+    tenant_probs = zipf_probs(meta_cfg.num_tenants, meta_cfg.tenant_zipf_exponent)
 
     n_zh_target = int(total_docs * zh_ratio)
     n_en_target = total_docs - n_zh_target
@@ -118,7 +77,7 @@ def prepare_public_dataset(
 
     if source == "preembedded":
         dims = 1024
-        schema = _build_parquet_schema(dims)
+        schema = build_parquet_schema(dims)
         zh_stream = iter(load_dataset(hf_dataset, "zh", split="train", streaming=True))
         en_stream = iter(load_dataset(hf_dataset, "en", split="train", streaming=True))
 
@@ -131,8 +90,7 @@ def prepare_public_dataset(
                 emb = row.get("emb")
                 if not body or emb is None or len(emb) != dims:
                     continue
-                full_text = f"{title}\n{body}" if title else body
-                return full_text, np.asarray(emb, dtype=np.float32)
+                return (f"{title}\n{body}" if title else body), np.asarray(emb, dtype=np.float32)
 
         with pq.ParquetWriter(docs_path, schema, compression="zstd") as writer:
             written = 0
@@ -160,15 +118,9 @@ def prepare_public_dataset(
                 vecs = l2_normalize(vecs)
                 doc_ids = [f"pub_{written + i:07d}" for i in range(cur)]
                 meta = synthesize_metadata_batch(cur, rng, meta_cfg, tenant_probs)
-                tbl = _to_arrow_table(
-                    doc_ids,
-                    texts,
-                    vecs,
-                    meta,
-                    np.ones(cur, dtype=bool),
-                    schema,
+                writer.write_table(
+                    to_arrow_table(doc_ids, texts, vecs, meta, np.ones(cur, dtype=bool), schema)
                 )
-                writer.write_table(tbl)
 
                 if len(corpus_sample_texts) < max(num_queries * 2, 2000):
                     corpus_sample_texts.extend(texts[: min(500, cur)])
@@ -183,12 +135,10 @@ def prepare_public_dataset(
                             }
                         )
                     )
-
                 written += cur
                 pbar.update(cur)
             pbar.close()
 
-        # Stream separate held-out passages as realistic query vectors (never identical to indexed docs)
         q_count = min(num_queries, total_docs)
         q_vecs = np.empty((q_count, dims), dtype=np.float32)
         for i in tqdm(range(q_count), desc="Streaming held-out query vectors", unit="queries"):
@@ -199,14 +149,16 @@ def prepare_public_dataset(
 
         sample_meta_df = pd.concat(meta_sample_frames, ignore_index=True)
         filter_templates = calibrate_filter_templates(sample_meta_df)
-        _write_public_queries(
+        q_rng = np.random.default_rng(seed + 303)
+        chosen = q_rng.integers(0, len(corpus_sample_texts), size=q_count)
+        write_queries_parquet(
+            query_prefix="pubq",
             query_vecs=q_vecs,
-            corpus_sample_texts=corpus_sample_texts,
+            sampled_texts=[corpus_sample_texts[int(i)] for i in chosen],
             filter_templates=filter_templates,
             out_path=queries_path,
-            rng=np.random.default_rng(seed + 303),
+            rng=q_rng,
         )
-
         return {
             "source": source,
             "hf_dataset": hf_dataset,
@@ -230,7 +182,7 @@ def prepare_public_dataset(
 
         model = SentenceTransformer(model_name)
         dims = int(model.get_sentence_embedding_dimension())
-        schema = _build_parquet_schema(dims)
+        schema = build_parquet_schema(dims)
 
         zh_stream = iter(
             load_dataset("wikimedia/wikipedia", "20231101.zh", split="train", streaming=True)
@@ -264,26 +216,20 @@ def prepare_public_dataset(
                         texts.append(_next_wiki("en"))
                         en_taken += 1
 
-                embs = model.encode(
-                    texts,
-                    batch_size=encode_batch_size,
-                    normalize_embeddings=True,
-                    show_progress_bar=False,
-                    convert_to_numpy=True,
-                ).astype(np.float32)
-                embs = l2_normalize(embs)
-
+                embs = l2_normalize(
+                    model.encode(
+                        texts,
+                        batch_size=encode_batch_size,
+                        normalize_embeddings=True,
+                        show_progress_bar=False,
+                        convert_to_numpy=True,
+                    ).astype(np.float32)
+                )
                 doc_ids = [f"pub_{written + i:07d}" for i in range(cur)]
                 meta = synthesize_metadata_batch(cur, rng, meta_cfg, tenant_probs)
-                tbl = _to_arrow_table(
-                    doc_ids,
-                    texts,
-                    embs,
-                    meta,
-                    np.ones(cur, dtype=bool),
-                    schema,
+                writer.write_table(
+                    to_arrow_table(doc_ids, texts, embs, meta, np.ones(cur, dtype=bool), schema)
                 )
-                writer.write_table(tbl)
 
                 if len(corpus_sample_texts) < max(num_queries * 2, 2000):
                     corpus_sample_texts.extend(texts[: min(500, cur)])
@@ -317,12 +263,15 @@ def prepare_public_dataset(
         )
         sample_meta_df = pd.concat(meta_sample_frames, ignore_index=True)
         filter_templates = calibrate_filter_templates(sample_meta_df)
-        _write_public_queries(
+        q_rng = np.random.default_rng(seed + 303)
+        chosen = q_rng.integers(0, len(corpus_sample_texts), size=q_count)
+        write_queries_parquet(
+            query_prefix="pubq",
             query_vecs=q_vecs,
-            corpus_sample_texts=corpus_sample_texts,
+            sampled_texts=[corpus_sample_texts[int(i)] for i in chosen],
             filter_templates=filter_templates,
             out_path=queries_path,
-            rng=np.random.default_rng(seed + 303),
+            rng=q_rng,
         )
         return {
             "source": source,

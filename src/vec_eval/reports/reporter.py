@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
@@ -11,23 +10,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-
-def _fmt(v: Any, suffix: str = "") -> str:
-    if v is None:
-        return "N/A"
-    if isinstance(v, float):
-        return f"{v:.3g}{suffix}"
-    return f"{v}{suffix}"
-
-
-def _fmt_res(res: dict[str, Any] | None) -> str:
-    if not res or res.get("cpu_cores_max") is None:
-        return "N/A"
-    return (
-        f"CPU avg/max: {res['cpu_cores_avg']:.2f}/{res['cpu_cores_max']:.2f}c | "
-        f"RAM avg/max: {res['mem_gib_avg']:.2f}/{res['mem_gib_max']:.2f} GiB "
-        f"({res.get('mem_pct_of_limit_max', 0):.1f}%)"
-    )
+from vec_eval.reports.common import fmt_resource_summary, fmt_val, load_run_summaries
 
 
 def _plot_ann_pareto(runs_by_db: dict[str, dict[str, Any]], out_path: Path) -> bool:
@@ -154,19 +137,14 @@ def generate_comparison_report(
     output_dir: str | Path,
 ) -> Path:
     """Aggregate benchmark JSON outputs into comparison_report.md + PNG charts."""
-    res_dir = Path(results_dir)
     out_dir = Path(output_dir)
     charts_dir = out_dir / "charts"
     charts_dir.mkdir(parents=True, exist_ok=True)
 
     runs_by_db: dict[str, dict[str, Any]] = {}
-    for jf in sorted(res_dir.glob("**/summary.json")):
-        payload = json.loads(jf.read_text(encoding="utf-8"))
+    for payload in load_run_summaries(results_dir):
         db_key = f"{payload.get('db', 'unknown')}_{payload.get('quantization', 'fp32')}"
         runs_by_db[db_key] = payload
-
-    if not runs_by_db:
-        raise FileNotFoundError(f"No summary.json files found under {res_dir}")
 
     has_pareto = _plot_ann_pareto(runs_by_db, charts_dir / "ann_pareto.png")
     has_filter = _plot_filtered_selectivity(runs_by_db, charts_dir / "filtered_selectivity.png")
@@ -190,8 +168,8 @@ def generate_comparison_report(
         gib = st.get("total_gib", st.get("total_mongod_gib"))
         lines.append(
             f"| {db_key} | {a1.get('mode', '-')} | {a1.get('total_docs', 0)} | "
-            f"{_fmt(a1.get('write_docs_per_sec'))} | {_fmt(idx_total)} | {_fmt(gib)} | "
-            f"{_fmt_res(a1.get('resources_write'))} | {_fmt_res(a1.get('resources_index'))} |"
+            f"{fmt_val(a1.get('write_docs_per_sec'))} | {fmt_val(idx_total)} | {fmt_val(gib)} | "
+            f"{fmt_resource_summary(a1.get('resources_write'))} | {fmt_resource_summary(a1.get('resources_index'))} |"
         )
 
     lines.extend(
@@ -210,10 +188,10 @@ def generate_comparison_report(
             ann_v = row.get("ann_visibility_ms", {})
             lines.append(
                 f"| {db_key} | {row.get('bg_write_rate_dps', 0)} | "
-                f"{_fmt(fts_v.get('p50_ms'))} / {_fmt(fts_v.get('p95_ms'))} | "
-                f"{_fmt(ann_v.get('p50_ms'))} / {_fmt(ann_v.get('p95_ms'))} | "
+                f"{fmt_val(fts_v.get('p50_ms'))} / {fmt_val(fts_v.get('p95_ms'))} | "
+                f"{fmt_val(ann_v.get('p50_ms'))} / {fmt_val(ann_v.get('p95_ms'))} | "
                 f"{row.get('fts_timeout_count', 0)} / {row.get('ann_timeout_count', 0)} | "
-                f"{_fmt_res(row.get('resources'))} |"
+                f"{fmt_resource_summary(row.get('resources'))} |"
             )
 
     lines.extend(
@@ -231,9 +209,9 @@ def generate_comparison_report(
                 continue
             lat = r.get("latency", {})
             lines.append(
-                f"| {db_key} | {r.get('effort')} | {_fmt(r.get('recall_at_k'))} | "
-                f"{_fmt(lat.get('p50_ms'))} | {_fmt(lat.get('p95_ms'))} | {_fmt(lat.get('p99_ms'))} | "
-                f"{_fmt(lat.get('qps'))} | {_fmt_res(r.get('resources'))} |"
+                f"| {db_key} | {r.get('effort')} | {fmt_val(r.get('recall_at_k'))} | "
+                f"{fmt_val(lat.get('p50_ms'))} | {fmt_val(lat.get('p95_ms'))} | {fmt_val(lat.get('p99_ms'))} | "
+                f"{fmt_val(lat.get('qps'))} | {fmt_resource_summary(r.get('resources'))} |"
             )
 
     lines.extend(
@@ -250,9 +228,9 @@ def generate_comparison_report(
         for label, r in k10.items():
             lat = r.get("latency", {})
             lines.append(
-                f"| {db_key} | {label} | {_fmt(r.get('hit_rate'))} | {_fmt(r.get('avg_hits_returned'))} | "
-                f"{_fmt(lat.get('p50_ms'))} | {_fmt(lat.get('p95_ms'))} | {_fmt(lat.get('qps'))} | "
-                f"{_fmt_res(r.get('resources'))} |"
+                f"| {db_key} | {label} | {fmt_val(r.get('hit_rate'))} | {fmt_val(r.get('avg_hits_returned'))} | "
+                f"{fmt_val(lat.get('p50_ms'))} | {fmt_val(lat.get('p95_ms'))} | {fmt_val(lat.get('qps'))} | "
+                f"{fmt_resource_summary(r.get('resources'))} |"
             )
 
     lines.extend(
@@ -269,8 +247,8 @@ def generate_comparison_report(
         for sel_key, r in ann_f.items():
             lat = r.get("latency", {})
             lines.append(
-                f"| {db_key} | {sel_key} | {_fmt(r.get('recall_at_k'))} | {_fmt(r.get('underfill_rate'))} | "
-                f"{_fmt(lat.get('p95_ms'))} | {_fmt(lat.get('qps'))} | {_fmt_res(r.get('resources'))} |"
+                f"| {db_key} | {sel_key} | {fmt_val(r.get('recall_at_k'))} | {fmt_val(r.get('underfill_rate'))} | "
+                f"{fmt_val(lat.get('p95_ms'))} | {fmt_val(lat.get('qps'))} | {fmt_resource_summary(r.get('resources'))} |"
             )
 
     if has_pareto or has_filter or has_res:

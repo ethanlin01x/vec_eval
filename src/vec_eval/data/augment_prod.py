@@ -3,27 +3,28 @@
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
-import pyarrow as pa
 import pyarrow.parquet as pq
 import yaml
 from tqdm import tqdm
 
+from vec_eval.data.common import (
+    build_parquet_schema,
+    l2_normalize,
+    split_segments,
+    to_arrow_table,
+    write_queries_parquet,
+)
 from vec_eval.data.metadata import (
     MetadataConfig,
-    _zipf_probs,
     calibrate_filter_templates,
     synthesize_metadata_batch,
+    zipf_probs,
 )
-
-SENTENCE_SPLIT_RE = re.compile(r"(?<=[。！？.!?\n])\s*")
-EN_TOKEN_RE = re.compile(r"[A-Za-z][A-Za-z0-9_\-]{2,}")
-ZH_SEQ_RE = re.compile(r"[\u4e00-\u9fff]{2,}")
 
 
 def parse_embedding_cell(raw: Any, expected_dims: int) -> np.ndarray:
@@ -51,115 +52,6 @@ def parse_embedding_cell(raw: Any, expected_dims: int) -> np.ndarray:
     return arr
 
 
-def l2_normalize(vectors: np.ndarray) -> np.ndarray:
-    norms = np.linalg.norm(vectors, axis=1, keepdims=True)
-    norms = np.where(norms == 0, 1.0, norms)
-    return (vectors / norms).astype(np.float32)
-
-
-def _split_segments(text: str) -> list[str]:
-    segs = [s.strip() for s in SENTENCE_SPLIT_RE.split(text or "") if s.strip()]
-    if not segs:
-        return [text.strip()] if text and text.strip() else [""]
-    return segs
-
-
-def _extract_query_variants(texts: list[str], rng: np.random.Generator) -> dict[str, list[str]]:
-    """Extract English, Chinese, and mixed raw query strings from corpus texts."""
-    en_queries: list[str] = []
-    zh_queries: list[str] = []
-    mixed_queries: list[str] = []
-
-    all_en: list[str] = []
-    all_zh: list[str] = []
-    for t in texts:
-        all_en.extend(EN_TOKEN_RE.findall(t))
-        for seq in ZH_SEQ_RE.findall(t):
-            if len(seq) >= 2:
-                all_zh.append(seq[: min(4, len(seq))])
-
-    fallback_en = all_en if all_en else ["vector", "search", "database"]
-    fallback_zh = all_zh if all_zh else ["向量", "檢索", "系統"]
-
-    for t in texts:
-        en_toks = EN_TOKEN_RE.findall(t)
-        zh_seqs = ZH_SEQ_RE.findall(t)
-
-        if len(en_toks) >= 2:
-            pick = en_toks[: min(3, len(en_toks))]
-            en_q = " ".join(pick)
-        elif len(en_toks) == 1:
-            en_q = en_toks[0]
-        else:
-            en_q = " ".join(rng.choice(fallback_en, size=2).tolist())
-
-        if zh_seqs:
-            seq = zh_seqs[int(rng.integers(0, len(zh_seqs)))]
-            start = int(rng.integers(0, max(1, len(seq) - 2)))
-            zh_q = seq[start : start + min(4, len(seq) - start)]
-        else:
-            zh_q = str(rng.choice(fallback_zh))
-
-        # Mixed query: short raw snippet combining both languages if available
-        segs = _split_segments(t)
-        snippet = segs[0][:60].strip() if segs and segs[0] else f"{zh_q} {en_q}"
-        if not EN_TOKEN_RE.search(snippet) or not ZH_SEQ_RE.search(snippet):
-            snippet = f"{zh_q} {en_q}"
-
-        en_queries.append(en_q)
-        zh_queries.append(zh_q)
-        mixed_queries.append(snippet)
-
-    return {
-        "query_text_en": en_queries,
-        "query_text_zh": zh_queries,
-        "query_text_mixed": mixed_queries,
-    }
-
-
-def _build_parquet_schema(dims: int) -> pa.Schema:
-    return pa.schema(
-        [
-            ("doc_id", pa.string()),
-            ("text", pa.string()),
-            ("embedding", pa.list_(pa.float32(), dims)),
-            ("status", pa.string()),
-            ("category", pa.string()),
-            ("tenant_id", pa.string()),
-            ("created_at", pa.string()),
-            ("created_at_ts", pa.int64()),
-            ("is_original", pa.bool_()),
-        ]
-    )
-
-
-def _to_arrow_table(
-    doc_ids: list[str],
-    texts: list[str],
-    embeddings: np.ndarray,
-    meta: dict[str, Any],
-    is_original: np.ndarray,
-    schema: pa.Schema,
-) -> pa.Table:
-    dims = embeddings.shape[1]
-    flat = pa.array(embeddings.reshape(-1), type=pa.float32())
-    emb_arr = pa.FixedSizeListArray.from_arrays(flat, dims)
-    return pa.table(
-        {
-            "doc_id": pa.array(doc_ids, type=pa.string()),
-            "text": pa.array(texts, type=pa.string()),
-            "embedding": emb_arr,
-            "status": pa.array(meta["status"].tolist(), type=pa.string()),
-            "category": pa.array(meta["category"].tolist(), type=pa.string()),
-            "tenant_id": pa.array(meta["tenant_id"].tolist(), type=pa.string()),
-            "created_at": pa.array(meta["created_at"].tolist(), type=pa.string()),
-            "created_at_ts": pa.array(meta["created_at_ts"], type=pa.int64()),
-            "is_original": pa.array(is_original, type=pa.bool_()),
-        },
-        schema=schema,
-    )
-
-
 def _compute_knn_indices(vectors: np.ndarray, k: int, batch_size: int = 1024) -> np.ndarray:
     """Compute top-k cosine neighbors (excluding self) for base 10K vectors."""
     n = vectors.shape[0]
@@ -167,7 +59,7 @@ def _compute_knn_indices(vectors: np.ndarray, k: int, batch_size: int = 1024) ->
     neighbors = np.empty((n, k_eff), dtype=np.int32)
     for start in range(0, n, batch_size):
         end = min(n, start + batch_size)
-        sims = vectors[start:end] @ vectors.T  # (B, N)
+        sims = vectors[start:end] @ vectors.T
         for row_offset, idx in enumerate(range(start, end)):
             sims[row_offset, idx] = -np.inf
         part = np.argpartition(-sims, kth=k_eff - 1, axis=1)[:, :k_eff]
@@ -183,7 +75,6 @@ def _geometry_summary(vecs: np.ndarray, sample_size: int = 2000, seed: int = 42)
     sims = sub @ sub.T
     np.fill_diagonal(sims, -np.inf)
     nn1 = sims.max(axis=1)
-    # Top-10 PCA explained variance ratios via SVD on centered sample
     centered = sub - sub.mean(axis=0, keepdims=True)
     _, s, _ = np.linalg.svd(centered, full_matrices=False)
     var = (s**2) / max(1e-12, float(np.sum(s**2)))
@@ -198,7 +89,7 @@ def _geometry_summary(vecs: np.ndarray, sample_size: int = 2000, seed: int = 42)
     }
 
 
-def _generate_queries_parquet(
+def _build_perturbed_queries(
     base_texts: list[str],
     base_vecs: np.ndarray,
     knn_idx: np.ndarray,
@@ -208,48 +99,26 @@ def _generate_queries_parquet(
     out_path: Path,
     rng: np.random.Generator,
 ) -> None:
-    """Create realistic query set with perturbed query vectors + raw en/zh/mixed queries."""
+    """Create realistic query set with perturbed query vectors + raw En/Zh/Mixed queries."""
     n_base = len(base_texts)
     q_count = min(num_queries, n_base) if n_base < num_queries else num_queries
     anchors = rng.integers(0, n_base, size=q_count)
     nbr_cols = rng.integers(0, knn_idx.shape[1], size=q_count)
     nbrs = knn_idx[anchors, nbr_cols]
 
-    # Slightly perturbed interpolation so query vectors are realistic and never distance 0
     alpha = rng.uniform(0.65, 0.90, size=(q_count, 1)).astype(np.float32)
     noise = rng.normal(0.0, noise_std * 1.5, size=(q_count, base_vecs.shape[1])).astype(np.float32)
     q_vecs = l2_normalize(alpha * base_vecs[anchors] + (1.0 - alpha) * base_vecs[nbrs] + noise)
+    sampled_texts = [base_texts[int(i)] for i in anchors]
 
-    sampled_texts = [base_texts[i] for i in anchors]
-    variants = _extract_query_variants(sampled_texts, rng)
-
-    dims = base_vecs.shape[1]
-    flat = pa.array(q_vecs.reshape(-1), type=pa.float32())
-    emb_arr = pa.FixedSizeListArray.from_arrays(flat, dims)
-
-    table = pa.table(
-        {
-            "query_id": pa.array([f"q_{i:05d}" for i in range(q_count)], type=pa.string()),
-            "query_embedding": emb_arr,
-            "query_text_en": pa.array(variants["query_text_en"], type=pa.string()),
-            "query_text_zh": pa.array(variants["query_text_zh"], type=pa.string()),
-            "query_text_mixed": pa.array(variants["query_text_mixed"], type=pa.string()),
-            "filter_50": pa.array(
-                [json.dumps(filter_templates["selectivity_50"])] * q_count, type=pa.string()
-            ),
-            "filter_10": pa.array(
-                [json.dumps(filter_templates["selectivity_10"])] * q_count, type=pa.string()
-            ),
-            "filter_1": pa.array(
-                [json.dumps(filter_templates["selectivity_1"])] * q_count, type=pa.string()
-            ),
-            "filter_0_1": pa.array(
-                [json.dumps(filter_templates["selectivity_0_1"])] * q_count, type=pa.string()
-            ),
-        }
+    write_queries_parquet(
+        query_prefix="q",
+        query_vecs=q_vecs,
+        sampled_texts=sampled_texts,
+        filter_templates=filter_templates,
+        out_path=out_path,
+        rng=rng,
     )
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    pq.write_table(table, out_path, compression="zstd")
 
 
 def run_prod_augmentation(
@@ -306,19 +175,20 @@ def run_prod_augmentation(
             raise KeyError(f"Column '{col}' missing in CSV. Found: {list(df.columns)}")
 
     base_texts = [str(x) if pd.notna(x) else "" for x in df[content_col].tolist()]
-    base_vecs = np.vstack([parse_embedding_cell(v, dims) for v in df[emb_col].tolist()])
-    base_vecs = l2_normalize(base_vecs)
+    base_vecs = l2_normalize(
+        np.vstack([parse_embedding_cell(v, dims) for v in df[emb_col].tolist()])
+    )
     n_base = len(base_texts)
 
     rng = np.random.default_rng(seed)
     meta_rng = np.random.default_rng(meta_cfg.seed)
-    tenant_probs = _zipf_probs(meta_cfg.num_tenants, meta_cfg.tenant_zipf_exponent)
-    schema = _build_parquet_schema(dims)
+    tenant_probs = zipf_probs(meta_cfg.num_tenants, meta_cfg.tenant_zipf_exponent)
+    schema = build_parquet_schema(dims)
 
-    # 1. Write Track 2a (raw 10K)
+    # Track 2a (raw 10K)
     base_doc_ids = [f"prod_{i:06d}" for i in range(n_base)]
     base_meta = synthesize_metadata_batch(n_base, meta_rng, meta_cfg, tenant_probs)
-    base_table = _to_arrow_table(
+    base_table = to_arrow_table(
         base_doc_ids,
         base_texts,
         base_vecs,
@@ -337,12 +207,9 @@ def run_prod_augmentation(
         }
     )
     filter_templates_10k = calibrate_filter_templates(base_meta_df)
-
-    # 2. Compute k-NN on base vectors for cluster-preserving mixup
     knn_idx = _compute_knn_indices(base_vecs, k=knn_k)
 
-    # Generate Track 2a queries
-    _generate_queries_parquet(
+    _build_perturbed_queries(
         base_texts=base_texts,
         base_vecs=base_vecs,
         knn_idx=knn_idx,
@@ -353,8 +220,8 @@ def run_prod_augmentation(
         rng=np.random.default_rng(seed + 101),
     )
 
-    # 3. Stream Track 2b (original base + augmented up to target_total)
-    base_segments = [_split_segments(t) for t in base_texts]
+    # Track 2b (original base + augmented up to target_total)
+    base_segments = [split_segments(t) for t in base_texts]
     n_aug_needed = max(0, target_total - n_base)
 
     aug_sample_vecs: list[np.ndarray] = []
@@ -363,7 +230,6 @@ def run_prod_augmentation(
 
     with pq.ParquetWriter(aug_1m_path, schema, compression="zstd") as writer:
         writer.write_table(base_table)
-
         written = 0
         pbar = tqdm(total=n_aug_needed, desc="Augmenting Track 2b", unit="docs")
         while written < n_aug_needed:
@@ -378,29 +244,25 @@ def run_prod_augmentation(
                 alphas * base_vecs[anchors] + (1.0 - alphas) * base_vecs[nbrs] + noise
             )
 
-            # Segment recombination across anchor + neighbor docs
             aug_texts: list[str] = []
             seg_counts = rng.integers(seg_min, seg_max + 1, size=cur)
             for idx_in_batch in range(cur):
-                a_id = int(anchors[idx_in_batch])
-                b_id = int(nbrs[idx_in_batch])
-                pool = base_segments[a_id] + base_segments[b_id]
-                k_seg = int(seg_counts[idx_in_batch])
-                chosen_idx = rng.integers(0, len(pool), size=k_seg)
-                recombined = " ".join(pool[j] for j in chosen_idx).strip()
-                aug_texts.append(recombined)
+                pool = base_segments[int(anchors[idx_in_batch])] + base_segments[int(nbrs[idx_in_batch])]
+                chosen_idx = rng.integers(0, len(pool), size=int(seg_counts[idx_in_batch]))
+                aug_texts.append(" ".join(pool[j] for j in chosen_idx).strip())
 
             doc_ids = [f"aug_{written + j:07d}" for j in range(cur)]
             batch_meta = synthesize_metadata_batch(cur, meta_rng, meta_cfg, tenant_probs)
-            tbl = _to_arrow_table(
-                doc_ids,
-                aug_texts,
-                aug_vecs,
-                batch_meta,
-                np.zeros(cur, dtype=bool),
-                schema,
+            writer.write_table(
+                to_arrow_table(
+                    doc_ids,
+                    aug_texts,
+                    aug_vecs,
+                    batch_meta,
+                    np.zeros(cur, dtype=bool),
+                    schema,
+                )
             )
-            writer.write_table(tbl)
 
             if len(aug_sample_vecs) < 4:
                 take = min(500, cur)
@@ -422,10 +284,9 @@ def run_prod_augmentation(
             pbar.update(cur)
         pbar.close()
 
-    # Calibrate 1M filter templates from representative sample and write Track 2b queries
     sample_meta_df = pd.concat(meta_sample_frames, ignore_index=True)
     filter_templates_1m = calibrate_filter_templates(sample_meta_df)
-    _generate_queries_parquet(
+    _build_perturbed_queries(
         base_texts=base_texts,
         base_vecs=base_vecs,
         knn_idx=knn_idx,
@@ -436,7 +297,6 @@ def run_prod_augmentation(
         rng=np.random.default_rng(seed + 202),
     )
 
-    # Validation report comparing base vs augmented geometry & length distribution
     base_lens = np.array([len(t) for t in base_texts], dtype=np.float64)
     aug_lens = np.array(aug_sample_lens if aug_sample_lens else [0], dtype=np.float64)
     report: dict[str, Any] = {

@@ -1,0 +1,59 @@
+# Track 1 Public Dataset (10K) - Local Docker Compose Benchmark Profile
+run_name: "public_10k_docker"
+dataset_dir: "data/processed/track1_public"
+docs_file: "docs_10k.parquet"
+queries_file: "queries_10k.parquet"
+ground_truth_file: "ground_truth_10k.parquet"
+results_dir: "results"
+
+vector_dims: 1024
+distance_metric: "cosine"
+quantization: "fp32"
+
+monitor:
+  mode: "docker"
+  interval_sec: 1.0
+  docker_containers:
+    postgres: ["vec-eval-postgres"]
+    mongodb: ["vec-eval-mongod", "vec-eval-mongot"]
+    elasticsearch: ["vec-eval-elasticsearch"]
+
+connections:
+  postgres:
+    dsn: "postgresql://veceval:veceval@127.0.0.1:5432/veceval"
+    table_name: "documents"
+    hnsw_m: 16
+    hnsw_ef_construction: 128
+  mongodb:
+    uri: "mongodb://veceval:veceval@127.0.0.1:27017/?authSource=admin&directConnection=true"
+    database: "veceval"
+    collection: "documents"
+  elasticsearch:
+    url: "http://127.0.0.1:9200"
+    index_name: "documents"
+    refresh_interval: "1s"
+    hnsw_m: 16
+    hnsw_ef_construction: 128
+
+workloads:
+  ingestion:
+    mode: "load_then_index"
+    batch_size: 500
+    incremental_ops: 500
+    incremental_batch_sizes: [1, 50]
+    freshness_probes: 20
+    freshness_bg_rates: [0, 20]
+    freshness_poll_ms: 50
+    freshness_timeout_sec: 15.0
+  retrieval:
+    warmup_queries: 50
+    eval_queries: 200
+    top_k_values: [10, 50]
+    ann_efforts:
+      postgres: [20, 40, 80, 120]
+      mongodb: [40, 100, 200, 400]
+      elasticsearch: [40, 100, 200, 400]
+    concurrency_levels: [1, 4, 8]
+    mixed_concurrency: 4
+    mixed_write_rate_dps: 20
+    mixed_duration_sec: 20

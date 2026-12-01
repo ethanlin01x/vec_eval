@@ -1,0 +1,35 @@
+# Track 2: Production 10K CSV -> Standardized Parquet & 1M Scientific Augmentation
+input:
+  csv_path: "data/raw/prod_10k.csv"
+  content_column: "chunk_content"
+  embedding_column: "chunk_embedding"
+  expected_dims: 1024
+
+output:
+  dir: "data/processed/track2_prod"
+  raw_10k_parquet: "data/processed/track2_prod/docs_10k.parquet"
+  aug_1m_parquet: "data/processed/track2_prod/docs_1m.parquet"
+  queries_10k_parquet: "data/processed/track2_prod/queries_10k.parquet"
+  queries_1m_parquet: "data/processed/track2_prod/queries_1m.parquet"
+  validation_report: "data/processed/track2_prod/augmentation_report.json"
+
+augmentation:
+  seed: 42
+  target_total_docs: 1000000
+  knn_neighbors: 10
+  mixup_alpha_min: 0.15
+  mixup_alpha_max: 0.85
+  gaussian_noise_std: 0.015
+  recombine_segments_min: 2
+  recombine_segments_max: 3
+  num_queries: 1000
+
+# Deterministic synthetic metadata for B3 Filtered Search (50% / 10% / 1% / 0.1% selectivity)
+metadata_synthesis:
+  seed: 42
+  status_active_ratio: 0.50       # ~50% selectivity
+  num_categories: 20              # category = 'cat_00' -> ~5-10% selectivity
+  num_tenants: 1000               # tenant_id = 'tenant_0042' -> ~0.1-1% selectivity
+  tenant_zipf_exponent: 1.05      # realistic hot-tenant + long-tail skew
+  time_span_days: 365             # created_at range filter
+  start_date: "2025-01-01T00:00:00Z"

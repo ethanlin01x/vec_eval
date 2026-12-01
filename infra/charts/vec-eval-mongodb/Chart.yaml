@@ -1,0 +1,6 @@
+apiVersion: v2
+name: vec-eval-mongodb
+description: MongoDB Community 8.x + mongot Community Search benchmark deployment (4 CPU / 16 GiB RAM combined)
+type: application
+version: 0.1.0
+appVersion: "8.0"

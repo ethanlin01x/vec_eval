@@ -1,0 +1,37 @@
+image:
+  repository: vec-eval-runner
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+# Command args passed to `vec-eval` entrypoint
+args:
+  - "run"
+  - "--config"
+  - "/app/configs/benchmark_1m.yaml"
+  - "--db"
+  - "postgres"
+
+resources:
+  requests:
+    cpu: "4"
+    memory: "12Gi"
+  limits:
+    cpu: "4"
+    memory: "12Gi"
+
+# Shared PVC holding processed datasets (/data) and benchmark results (/results)
+storage:
+  createPvc: true
+  existingClaim: ""
+  storageClassName: ""
+  accessMode: ReadWriteOnce
+  size: 50Gi
+
+# Schedule runner away from DB pods to avoid CPU/Memory interference
+avoidDbNodes: true
+
+rbac:
+  create: true
+
+nodeSelector: {}
+tolerations: []

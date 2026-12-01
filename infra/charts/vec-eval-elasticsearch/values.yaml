@@ -1,0 +1,33 @@
+image:
+  repository: docker.elastic.co/elasticsearch/elasticsearch
+  tag: "8.17.3"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  httpPort: 9200
+  transportPort: 9300
+
+# Guaranteed QoS: requests == limits (4 vCPU / 16 GiB RAM)
+# Keep JVM heap at 6 GiB so ~10 GiB remains off-heap for Lucene HNSW & BM25 mmap cache
+esJavaOpts: "-Xms6g -Xmx6g"
+resources:
+  requests:
+    cpu: "4"
+    memory: "16Gi"
+  limits:
+    cpu: "4"
+    memory: "16Gi"
+
+# Set false if cluster nodes already have vm.max_map_count >= 262144 or privileged initContainers are disallowed
+sysctlInitContainer:
+  enabled: true
+
+persistence:
+  enabled: true
+  storageClassName: ""
+  size: 100Gi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

@@ -1,0 +1,160 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "vec-eval-mongodb.name" . }}
+  labels:
+    {{- include "vec-eval-mongodb.labels" . | nindent 4 }}
+spec:
+  serviceName: {{ include "vec-eval-mongodb.name" . }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "vec-eval-mongodb.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "vec-eval-mongodb.labels" . | nindent 8 }}
+    spec:
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers:
+        - name: prepare-auth-files
+          image: alpine:3.20
+          command:
+            - /bin/sh
+            - -c
+            - |
+              cp /secrets/keyfile /etc/mongo-auth/keyfile
+              chmod 400 /etc/mongo-auth/keyfile
+              chown 999:999 /etc/mongo-auth/keyfile
+              cp /secrets/passwordFile /etc/mongot-auth/passwordFile
+              chmod 400 /etc/mongot-auth/passwordFile
+              chown 1000:1000 /etc/mongot-auth/passwordFile
+          volumeMounts:
+            - name: auth-secrets
+              mountPath: /secrets
+              readOnly: true
+            - name: mongo-auth
+              mountPath: /etc/mongo-auth
+            - name: mongot-auth
+              mountPath: /etc/mongot-auth
+      containers:
+        - name: mongod
+          image: "{{ .Values.mongod.image.repository }}:{{ .Values.mongod.image.tag }}"
+          imagePullPolicy: {{ .Values.mongod.image.pullPolicy }}
+          command: ["mongod", "--config", "/etc/mongo-config/mongod.conf"]
+          ports:
+            - name: mongodb
+              containerPort: 27017
+              protocol: TCP
+          resources:
+            {{- toYaml .Values.mongod.resources | nindent 12 }}
+          readinessProbe:
+            exec:
+              command: ["mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          volumeMounts:
+            - name: mongod-data
+              mountPath: /data/db
+            - name: config
+              mountPath: /etc/mongo-config
+              readOnly: true
+            - name: mongo-auth
+              mountPath: /etc/mongo-auth
+              readOnly: true
+        - name: mongot
+          image: "{{ .Values.mongot.image.repository }}:{{ .Values.mongot.image.tag }}"
+          imagePullPolicy: {{ .Values.mongot.image.pullPolicy }}
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: {{ .Values.mongot.javaOpts | quote }}
+          ports:
+            - name: mongot-grpc
+              containerPort: 27028
+              protocol: TCP
+            - name: mongot-metrics
+              containerPort: 9946
+              protocol: TCP
+            - name: mongot-health
+              containerPort: 8080
+              protocol: TCP
+          resources:
+            {{- toYaml .Values.mongot.resources | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: mongot-health
+            initialDelaySeconds: 15
+            periodSeconds: 5
+          volumeMounts:
+            - name: mongot-data
+              mountPath: /data/mongot
+            - name: config
+              mountPath: /mongot-community/config.default.yml
+              subPath: mongot.conf
+              readOnly: true
+            - name: mongot-auth
+              mountPath: /etc/mongot-auth
+              readOnly: true
+      volumes:
+        - name: auth-secrets
+          secret:
+            secretName: {{ include "vec-eval-mongodb.name" . }}-auth
+        - name: config
+          configMap:
+            name: {{ include "vec-eval-mongodb.name" . }}-config
+        - name: mongo-auth
+          emptyDir: {}
+        - name: mongot-auth
+          emptyDir: {}
+        {{- if not .Values.mongod.persistence.enabled }}
+        - name: mongod-data
+          emptyDir: {}
+        {{- end }}
+        {{- if not .Values.mongot.persistence.enabled }}
+        - name: mongot-data
+          emptyDir: {}
+        {{- end }}
+  {{- if or .Values.mongod.persistence.enabled .Values.mongot.persistence.enabled }}
+  volumeClaimTemplates:
+    {{- if .Values.mongod.persistence.enabled }}
+    - metadata:
+        name: mongod-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- if .Values.mongod.persistence.storageClassName }}
+        storageClassName: {{ .Values.mongod.persistence.storageClassName | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.mongod.persistence.size }}
+    {{- end }}
+    {{- if .Values.mongot.persistence.enabled }}
+    - metadata:
+        name: mongot-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- if .Values.mongot.persistence.storageClassName }}
+        storageClassName: {{ .Values.mongot.persistence.storageClassName | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.mongot.persistence.size }}
+    {{- end }}
+  {{- end }}

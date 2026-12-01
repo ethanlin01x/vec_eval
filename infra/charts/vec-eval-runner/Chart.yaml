@@ -1,0 +1,6 @@
+apiVersion: v2
+name: vec-eval-runner
+description: Benchmark runner job for vec_eval with K8s CPU/Memory metrics RBAC and DB pod anti-affinity
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

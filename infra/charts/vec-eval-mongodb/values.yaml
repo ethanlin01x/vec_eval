@@ -1,0 +1,55 @@
+mongod:
+  image:
+    repository: mongodb/mongodb-community-server
+    tag: "8.0-ubuntu2204"
+    pullPolicy: IfNotPresent
+  wiredTigerCacheSizeGB: 2
+  # Combined mongod (1.5 CPU / 4 GiB) + mongot (2.5 CPU / 12 GiB) == 4 CPU / 16 GiB
+  resources:
+    requests:
+      cpu: "1500m"
+      memory: "4Gi"
+    limits:
+      cpu: "1500m"
+      memory: "4Gi"
+  persistence:
+    enabled: true
+    storageClassName: ""
+    size: 50Gi
+
+mongot:
+  image:
+    repository: mongodb/mongodb-community-search
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  javaOpts: "-Xms4g -Xmx4g"
+  resources:
+    requests:
+      cpu: "2500m"
+      memory: "12Gi"
+    limits:
+      cpu: "2500m"
+      memory: "12Gi"
+  persistence:
+    enabled: true
+    storageClassName: ""
+    size: 50Gi
+
+auth:
+  adminUsername: veceval
+  adminPassword: veceval
+  mongotUsername: mongotUser
+  mongotPassword: mongotpass
+  keyfileContent: "veceval-super-secret-replica-set-keyfile-0123456789"
+
+service:
+  type: ClusterIP
+  port: 27017
+  metricsPort: 9946
+
+initJob:
+  enabled: true
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

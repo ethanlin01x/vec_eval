@@ -1,0 +1,21 @@
+# Track 1: Public Online Mixed Chinese + English 1024d Dataset
+# Uses CohereLabs/wikipedia-2023-11-embed-multilingual-v3 (ungated, native 1024d float32, zh + en)
+public_dataset:
+  source: "preembedded"   # preembedded (zero GPU, fast streaming) | bge-m3 (local encoding)
+  hf_dataset: "CohereLabs/wikipedia-2023-11-embed-multilingual-v3"
+  model_name: "BAAI/bge-m3"
+  output_dir: "data/processed/track1_public"
+  total_docs: 10000       # Override via --total-docs 100000 or 1000000 for 1M K8s run
+  zh_ratio: 0.65          # 65% Chinese + 35% English Wikipedia passages
+  write_batch_size: 5000
+  num_queries: 1000
+  seed: 42
+
+metadata_synthesis:
+  seed: 42
+  status_active_ratio: 0.50
+  num_categories: 20
+  num_tenants: 1000
+  tenant_zipf_exponent: 1.05
+  time_span_days: 365
+  start_date: "2025-01-01T00:00:00Z"

@@ -1,0 +1,49 @@
+{{- if .Values.initJob.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "vec-eval-mongodb.name" . }}-rs-init
+  labels:
+    {{- include "vec-eval-mongodb.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: rs-init
+          image: "{{ .Values.mongod.image.repository }}:{{ .Values.mongod.image.tag }}"
+          envFrom:
+            - secretRef:
+                name: {{ include "vec-eval-mongodb.name" . }}-auth
+          command:
+            - /bin/bash
+            - -c
+            - |
+              set -euo pipefail
+              HOST="{{ include "vec-eval-mongodb.name" . }}-0.{{ include "vec-eval-mongodb.name" . }}.{{ .Release.Namespace }}.svc.cluster.local:27017"
+              until mongosh "mongodb://${HOST}/?directConnection=true" --quiet --eval "db.adminCommand('ping').ok" >/dev/null 2>&1; do
+                sleep 2
+              done
+              mongosh "mongodb://${HOST}/?directConnection=true" --quiet --eval "
+                try { rs.status(); } catch (e) {
+                  rs.initiate({_id: 'rs0', members: [{_id: 0, host: '${HOST}'}]});
+                }
+              "
+              until mongosh "mongodb://${HOST}/?directConnection=true" --quiet --eval "rs.isMaster().ismaster" | grep -q "true"; do
+                sleep 2
+              done
+              mongosh "mongodb://${HOST}/?directConnection=true" --quiet --eval "
+                const adminDb = db.getSiblingDB('admin');
+                try {
+                  adminDb.createUser({ user: process.env.MONGO_ADMIN_USER, pwd: process.env.MONGO_ADMIN_PASSWORD, roles: [{ role: 'root', db: 'admin' }] });
+                } catch (e) {}
+                adminDb.auth(process.env.MONGO_ADMIN_USER, process.env.MONGO_ADMIN_PASSWORD);
+                try {
+                  adminDb.createUser({ user: process.env.MONGOT_USERNAME, pwd: process.env.MONGOT_PASSWORD, roles: [{ role: 'searchCoordinator', db: 'admin' }, { role: 'readAnyDatabase', db: 'admin' }] });
+                } catch (e) {}
+              "
+{{- end }}

@@ -1,0 +1,94 @@
+# MongoDB Community (mongod) + MongoDB Community Search (mongot)
+# Combined resource budget = 4.0 CPU / 16 GiB RAM (1.5 CPU + 4g + 2.5 CPU + 12g)
+services:
+  mongo-auth-init:
+    image: alpine:3.20
+    container_name: vec-eval-mongo-auth-init
+    command:
+      - /bin/sh
+      - -c
+      - |
+        mkdir -p /etc/mongo-auth /etc/mongot-auth
+        echo -n "${MONGO_KEYFILE_CONTENT:-veceval-super-secret-replica-set-keyfile-0123456789}" > /etc/mongo-auth/keyfile
+        chmod 400 /etc/mongo-auth/keyfile
+        chown 999:999 /etc/mongo-auth/keyfile
+        printf "%s" "${MONGOT_PASSWORD:-mongotpass}" > /etc/mongot-auth/passwordFile
+        chmod 400 /etc/mongot-auth/passwordFile
+        chown 1000:1000 /etc/mongot-auth/passwordFile
+    volumes:
+      - mongo_auth:/etc/mongo-auth
+      - mongot_auth:/etc/mongot-auth
+
+  mongod:
+    image: mongodb/mongodb-community-server:8.0-ubuntu2204
+    container_name: vec-eval-mongod
+    depends_on:
+      mongo-auth-init:
+        condition: service_completed_successfully
+    command: ["mongod", "--config", "/etc/mongod.conf"]
+    ports:
+      - "27017:27017"
+    cpus: ${MONGOD_CPUS:-1.5}
+    mem_limit: ${MONGOD_MEM_LIMIT:-4g}
+    volumes:
+      - mongod_data:/data/db
+      - ./mongodb/mongod.conf:/etc/mongod.conf:ro
+      - mongo_auth:/etc/mongo-auth:ro
+    networks:
+      - mongo-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mongo-rs-init:
+    image: mongodb/mongodb-community-server:8.0-ubuntu2204
+    container_name: vec-eval-mongo-rs-init
+    depends_on:
+      mongod:
+        condition: service_healthy
+    environment:
+      MONGO_ADMIN_USER: ${MONGO_ADMIN_USER:-veceval}
+      MONGO_ADMIN_PASSWORD: ${MONGO_ADMIN_PASSWORD:-veceval}
+      MONGOT_PASSWORD: ${MONGOT_PASSWORD:-mongotpass}
+    entrypoint: ["/bin/bash", "/scripts/init-rs.sh"]
+    volumes:
+      - ./mongodb/init-rs.sh:/scripts/init-rs.sh:ro
+    networks:
+      - mongo-net
+
+  mongot:
+    image: mongodb/mongodb-community-search:latest
+    container_name: vec-eval-mongot
+    depends_on:
+      mongo-rs-init:
+        condition: service_completed_successfully
+    environment:
+      JAVA_TOOL_OPTIONS: ${MONGOT_JAVA_OPTS:--Xms4g -Xmx4g}
+    ports:
+      - "9946:9946"
+      - "8080:8080"
+    cpus: ${MONGOT_CPUS:-2.5}
+    mem_limit: ${MONGOT_MEM_LIMIT:-12g}
+    volumes:
+      - mongot_data:/data/mongot
+      - ./mongodb/mongot.conf:/mongot-community/config.default.yml:ro
+      - mongot_auth:/etc/mongot-auth:ro
+    networks:
+      - mongo-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/health >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  mongo_auth:
+  mongot_auth:
+  mongod_data:
+  mongot_data:
+
+networks:
+  mongo-net:
+    driver: bridge

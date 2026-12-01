@@ -1,0 +1,45 @@
+image:
+  repository: pgvector/pgvector
+  tag: pg17
+  pullPolicy: IfNotPresent
+
+auth:
+  username: veceval
+  password: veceval
+  database: veceval
+
+service:
+  type: ClusterIP
+  port: 5432
+
+# Guaranteed QoS: requests == limits (4 vCPU / 16 GiB RAM)
+resources:
+  requests:
+    cpu: "4"
+    memory: "16Gi"
+  limits:
+    cpu: "4"
+    memory: "16Gi"
+
+shmSize: "4Gi"
+
+persistence:
+  enabled: true
+  storageClassName: ""
+  size: 100Gi
+
+postgresConfig:
+  shared_buffers: "4GB"
+  effective_cache_size: "12GB"
+  maintenance_work_mem: "4GB"
+  work_mem: "64MB"
+  max_connections: "200"
+  max_parallel_maintenance_workers: "4"
+  max_parallel_workers: "4"
+  wal_buffers: "64MB"
+  checkpoint_completion_target: "0.9"
+  max_wal_size: "4GB"
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

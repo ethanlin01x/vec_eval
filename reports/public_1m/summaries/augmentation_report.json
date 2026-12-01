@@ -1,0 +1,52 @@
+{
+  "input_csv": "data/processed/track1_public/docs_10k.parquet",
+  "base_docs": 10000,
+  "target_total_docs": 1000000,
+  "dims": 1024,
+  "base_geometry": {
+    "sample_size": 2000,
+    "nn1_cosine_p10": 0.5529462695121765,
+    "nn1_cosine_p50": 0.701744556427002,
+    "nn1_cosine_p90": 0.8353046774864197,
+    "nn1_cosine_max": 0.9821856617927551,
+    "exact_duplicate_rate": 0.0,
+    "pca_top10_cum_var": 0.2207408845424652
+  },
+  "augmented_geometry": {
+    "sample_size": 2000,
+    "nn1_cosine_p10": 0.5314112901687622,
+    "nn1_cosine_p50": 0.6613430380821228,
+    "nn1_cosine_p90": 0.7594011425971985,
+    "nn1_cosine_max": 0.8072265982627869,
+    "exact_duplicate_rate": 0.0,
+    "pca_top10_cum_var": 0.191610649228096
+  },
+  "base_text_len_quantiles": {
+    "p10": 120.0,
+    "p50": 187.0,
+    "p90": 473.0
+  },
+  "augmented_text_len_quantiles": {
+    "p10": 38.0,
+    "p50": 111.0,
+    "p90": 299.0
+  },
+  "filter_templates_1m": {
+    "selectivity_50": {
+      "status": "active"
+    },
+    "selectivity_10": {
+      "category_in": [
+        "cat_11",
+        "cat_09"
+      ]
+    },
+    "selectivity_1": {
+      "tenant_id": "tenant_0013"
+    },
+    "selectivity_0_1": {
+      "tenant_id": "tenant_0013",
+      "category": "cat_08"
+    }
+  }
+}

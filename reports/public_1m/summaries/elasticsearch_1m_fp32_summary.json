@@ -1,0 +1,2364 @@
+{
+  "run_name": "public_1m_local",
+  "db": "elasticsearch",
+  "shard_count": 1,
+  "routing_strategy": "doc_id",
+  "quantization": "fp32",
+  "vector_dims": 1024,
+  "started_at_utc": "20261201T195206Z",
+  "monitor_mode": "docker",
+  "phases": {
+    "a1": {
+      "mode": "load_then_index",
+      "quantization": "fp32",
+      "total_docs": 1000000,
+      "batch_size": 2000,
+      "write_sec": 587.791,
+      "write_docs_per_sec": 1701.28,
+      "batch_latency": {
+        "count": 500,
+        "mean_ms": 1055.283,
+        "p50_ms": 949.601,
+        "p95_ms": 1324.237,
+        "p99_ms": 3660.127,
+        "max_ms": 5436.154,
+        "qps": 0.85
+      },
+      "index_timings_sec": {
+        "refresh_and_publish_sec": 0.434,
+        "fts_index_sec": 0.0,
+        "ann_index_sec": 0.0
+      },
+      "wait_searchable_sec": 0.086,
+      "total_ingest_and_index_sec": 588.311,
+      "storage": {
+        "total_bytes": 32874501544,
+        "total_gib": 30.6168,
+        "docs_count": 1000000,
+        "docs_deleted": 0,
+        "segments_count": 62,
+        "segments_memory_bytes": 0
+      },
+      "resources_write": {
+        "monitor_mode": "docker",
+        "shard_count_configured": 1,
+        "shard_count_observed": 1,
+        "samples": 280,
+        "duration_sec": 587.796,
+        "cpu_cores_avg": 1.6397,
+        "cpu_cores_p95": 2.6656,
+        "cpu_cores_max": 4.2277,
+        "cpu_pct_of_limit_max": 105.69,
+        "mem_gib_avg": 5.5176,
+        "mem_gib_p95": 7.7384,
+        "mem_gib_max": 8.702,
+        "mem_pct_of_limit_max": 72.52,
+        "shard_cpu_skew_max_over_mean": null,
+        "shard_mem_skew_max_over_mean": null,
+        "per_shard_peak": {
+          "vec-eval-elasticsearch": {
+            "cpu_cores_max": 4.2277,
+            "mem_gib_max": 8.702
+          }
+        },
+        "per_container_peak": {
+          "vec-eval-elasticsearch": {
+            "cpu_cores_max": 4.2277,
+            "mem_gib_max": 8.702
+          }
+        }
+      },
+      "resources_index": {
+        "monitor_mode": "docker",
+        "shard_count_configured": 1,
+        "shard_count_observed": 1,
+        "samples": 1,
+        "duration_sec": 2.006,
+        "cpu_cores_avg": 1.0259,
+        "cpu_cores_p95": 1.0259,
+        "cpu_cores_max": 1.0259,
+        "cpu_pct_of_limit_max": 25.65,
+        "mem_gib_avg": 6.19,
+        "mem_gib_p95": 6.19,
+        "mem_gib_max": 6.19,
+        "mem_pct_of_limit_max": 51.58,
+        "shard_cpu_skew_max_over_mean": null,
+        "shard_mem_skew_max_over_mean": null,
+        "per_shard_peak": {
+          "vec-eval-elasticsearch": {
+            "cpu_cores_max": 1.0259,
+            "mem_gib_max": 6.19
+          }
+        },
+        "per_container_peak": {
+          "vec-eval-elasticsearch": {
+            "cpu_cores_max": 1.0259,
+            "mem_gib_max": 6.19
+          }
+        }
+      }
+    },
+    "a2": {
+      "batch_size_1": {
+        "batch_size": 1,
+        "ops_done": 1000,
+        "elapsed_sec": 7.822,
+        "ops_per_sec": 127.84,
+        "batch_latency": {
+          "count": 1000,
+          "mean_ms": 7.744,
+          "p50_ms": 7.08,
+          "p95_ms": 11.386,
+          "p99_ms": 18.42,
+          "max_ms": 112.241,
+          "qps": 127.84
+        },
+        "resources": {
+          "monitor_mode": "docker",
+          "shard_count_configured": 1,
+          "shard_count_observed": 1,
+          "samples": 4,
+          "duration_sec": 8.258,
+          "cpu_cores_avg": 2.047,
+          "cpu_cores_p95": 2.6755,
+          "cpu_cores_max": 2.7666,
+          "cpu_pct_of_limit_max": 69.17,
+          "mem_gib_avg": 5.649,
+          "mem_gib_p95": 6.2997,
+          "mem_gib_max": 6.3,
+          "mem_pct_of_limit_max": 52.5,
+          "shard_cpu_skew_max_over_mean": null,
+          "shard_mem_skew_max_over_mean": null,
+          "per_shard_peak": {
+            "vec-eval-elasticsearch": {
+              "cpu_cores_max": 2.7666,
+              "mem_gib_max": 6.3
+            }
+          },
+          "per_container_peak": {
+            "vec-eval-elasticsearch": {
+              "cpu_cores_max": 2.7666,
+              "mem_gib_max": 6.3
+            }
+          }
+        }
+      },
+      "batch_size_50": {
+        "batch_size": 50,
+        "ops_done": 1000,
+        "elapsed_sec": 1.047,
+        "ops_per_sec": 954.83,
+        "batch_latency": {
+          "count": 20,
+          "mean_ms": 50.738,
+          "p50_ms": 52.993,
+          "p95_ms": 65.526,
+          "p99_ms": 87.846,
+          "max_ms": 93.426,
+          "qps": 19.1
+        },
+        "resources": {
+          "monitor_mode": "docker",
+          "shard_count_configured": 1,
+          "shard_count_observed": 1,
+          "samples": 1,
+          "duration_sec": 1.977,
+          "cpu_cores_avg": 1.3074,
+          "cpu_cores_p95": 1.3074,
+          "cpu_cores_max": 1.3074,
+          "cpu_pct_of_limit_max": 32.69,
+          "mem_gib_avg": 5.009,
+          "mem_gib_p95": 5.009,
+          "mem_gib_max": 5.009,
+          "mem_pct_of_limit_max": 41.74,
+          "shard_cpu_skew_max_over_mean": null,
+          "shard_mem_skew_max_over_mean": null,
+          "per_shard_peak": {
+            "vec-eval-elasticsearch": {
+              "cpu_cores_max": 1.3074,
+              "mem_gib_max": 5.009
+            }
+          },
+          "per_container_peak": {
+            "vec-eval-elasticsearch": {
+              "cpu_cores_max": 1.3074,
+              "mem_gib_max": 5.009
+            }
+          }
+        }
+      }
+    },
+    "a3": {
+      "bg_rate_0_dps": {
+        "bg_write_rate_dps": 0,
+        "num_probes": 15,
+        "fts_visibility_ms": {
+          "count": 15,
+          "mean_ms": 1322.901,
+          "p50_ms": 978.875,
+          "p95_ms": 2801.942,
+          "p99_ms": 6084.783,
+          "max_ms": 6905.493,
+          "qps": 0.76
+        },
+        "fts_timeout_count": 0,
+        "ann_visibility_ms": {
+          "count": 15,
+          "mean_ms": 1331.888,
+          "p50_ms": 978.788,
+          "p95_ms": 2829.853,
+          "p99_ms": 6171.566,
+          "max_ms": 7006.994,
+          "qps": 0.75
+        },
+        "ann_timeout_count": 0,
+        "resources": {
+          "monitor_mode": "docker",
+          "shard_count_configured": 1,
+          "shard_count_observed": 1,
+          "samples": 10,
+          "duration_sec": 20.699,
+          "cpu_cores_avg": 3.7299,
+          "cpu_cores_p95": 5.2594,
+          "cpu_cores_max": 5.406,
+          "cpu_pct_of_limit_max": 135.15,
+          "mem_gib_avg": 7.7525,
+          "mem_gib_p95": 8.4115,
+          "mem_gib_max": 8.425,
+          "mem_pct_of_limit_max": 70.21,
+          "shard_cpu_skew_max_over_mean": null,
+          "shard_mem_skew_max_over_mean": null,
+          "per_shard_peak": {
+            "vec-eval-elasticsearch": {
+              "cpu_cores_max": 5.406,
+              "mem_gib_max": 8.425
+            }
+          },
+          "per_container_peak": {
+            "vec-eval-elasticsearch": {
+              "cpu_cores_max": 5.406,
+              "mem_gib_max": 8.425
+            }
+          }
+        }
+      },
+      "bg_rate_50_dps": {
+        "bg_write_rate_dps": 50,
+        "num_probes": 15,
+        "fts_visibility_ms": {
+          "count": 15,
+          "mean_ms": 946.003,
+          "p50_ms": 991.321,
+          "p95_ms": 1082.046,
+          "p99_ms": 1089.064,
+          "max_ms": 1090.819,
+          "qps": 1.06
+        },
+        "fts_timeout_count": 0,
+        "ann_visibility_ms": {
+          "count": 15,
+          "mean_ms": 995.211,
+          "p50_ms": 1005.982,
+          "p95_ms": 1296.441,
+          "p99_ms": 1348.462,
+          "max_ms": 1361.467,
+          "qps": 1.0
+        },
+        "ann_timeout_count": 0,
+        "resources": {
+          "monitor_mode": "docker",
+          "shard_count_configured": 1,
+          "shard_count_observed": 1,
+          "samples": 8,
+          "duration_sec": 15.546,
+          "cpu_cores_avg": 2.8249,
+          "cpu_cores_p95": 3.3627,
+          "cpu_cores_max": 3.3705,
+          "cpu_pct_of_limit_max": 84.26,
+          "mem_gib_avg": 7.3739,
+          "mem_gib_p95": 8.6329,
+          "mem_gib_max": 8.656,
+          "mem_pct_of_limit_max": 72.13,
+          "shard_cpu_skew_max_over_mean": null,
+          "shard_mem_skew_max_over_mean": null,
+          "per_shard_peak": {
+            "vec-eval-elasticsearch": {
+              "cpu_cores_max": 3.3705,
+              "mem_gib_max": 8.656
+            }
+          },
+          "per_container_peak": {
+            "vec-eval-elasticsearch": {
+              "cpu_cores_max": 3.3705,
+              "mem_gib_max": 8.656
+            }
+          }
+        }
+      }
+    },
+    "b1": {
+      "runs": [
+        {
+          "k": 10,
+          "effort": 40,
+          "recall_at_k": 0.9285,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 265.268,
+            "p50_ms": 160.578,
+            "p95_ms": 1054.737,
+            "p99_ms": 2094.088,
+            "max_ms": 3044.022,
+            "qps": 3.77
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 26,
+            "duration_sec": 53.477,
+            "cpu_cores_avg": 3.8522,
+            "cpu_cores_p95": 4.3238,
+            "cpu_cores_max": 4.4777,
+            "cpu_pct_of_limit_max": 111.94,
+            "mem_gib_avg": 8.5542,
+            "mem_gib_p95": 11.51,
+            "mem_gib_max": 11.95,
+            "mem_pct_of_limit_max": 99.58,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.4777,
+                "mem_gib_max": 11.95
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.4777,
+                "mem_gib_max": 11.95
+              }
+            }
+          }
+        },
+        {
+          "k": 10,
+          "effort": 100,
+          "recall_at_k": 0.9425,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 248.748,
+            "p50_ms": 163.734,
+            "p95_ms": 793.055,
+            "p99_ms": 1594.155,
+            "max_ms": 2442.484,
+            "qps": 4.02
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 24,
+            "duration_sec": 49.885,
+            "cpu_cores_avg": 3.7499,
+            "cpu_cores_p95": 4.5616,
+            "cpu_cores_max": 4.596,
+            "cpu_pct_of_limit_max": 114.9,
+            "mem_gib_avg": 8.8977,
+            "mem_gib_p95": 11.6925,
+            "mem_gib_max": 11.89,
+            "mem_pct_of_limit_max": 99.08,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.596,
+                "mem_gib_max": 11.89
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.596,
+                "mem_gib_max": 11.89
+              }
+            }
+          }
+        },
+        {
+          "k": 10,
+          "effort": 200,
+          "recall_at_k": 0.9695,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 140.07,
+            "p50_ms": 88.754,
+            "p95_ms": 481.051,
+            "p99_ms": 951.118,
+            "max_ms": 1521.769,
+            "qps": 7.14
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 14,
+            "duration_sec": 29.012,
+            "cpu_cores_avg": 2.8695,
+            "cpu_cores_p95": 4.128,
+            "cpu_cores_max": 4.1829,
+            "cpu_pct_of_limit_max": 104.57,
+            "mem_gib_avg": 7.5541,
+            "mem_gib_p95": 10.2553,
+            "mem_gib_max": 11.89,
+            "mem_pct_of_limit_max": 99.08,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.1829,
+                "mem_gib_max": 11.89
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.1829,
+                "mem_gib_max": 11.89
+              }
+            }
+          }
+        },
+        {
+          "k": 10,
+          "effort": 400,
+          "recall_at_k": 0.981,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 34.741,
+            "p50_ms": 29.945,
+            "p95_ms": 79.798,
+            "p99_ms": 100.033,
+            "max_ms": 102.727,
+            "qps": 28.78
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 3,
+            "duration_sec": 6.95,
+            "cpu_cores_avg": 2.5613,
+            "cpu_cores_p95": 2.8674,
+            "cpu_cores_max": 2.8917,
+            "cpu_pct_of_limit_max": 72.29,
+            "mem_gib_avg": 6.6327,
+            "mem_gib_p95": 6.8168,
+            "mem_gib_max": 6.829,
+            "mem_pct_of_limit_max": 56.91,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.8917,
+                "mem_gib_max": 6.829
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.8917,
+                "mem_gib_max": 6.829
+              }
+            }
+          }
+        },
+        {
+          "k": 50,
+          "effort": 40,
+          "recall_at_k": 0.869,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 196.829,
+            "p50_ms": 180.048,
+            "p95_ms": 341.607,
+            "p99_ms": 555.591,
+            "max_ms": 604.418,
+            "qps": 5.08
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 19,
+            "duration_sec": 39.369,
+            "cpu_cores_avg": 1.7193,
+            "cpu_cores_p95": 2.4988,
+            "cpu_cores_max": 2.5643,
+            "cpu_pct_of_limit_max": 64.11,
+            "mem_gib_avg": 7.7588,
+            "mem_gib_p95": 9.9632,
+            "mem_gib_max": 10.37,
+            "mem_pct_of_limit_max": 86.42,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.5643,
+                "mem_gib_max": 10.37
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.5643,
+                "mem_gib_max": 10.37
+              }
+            }
+          }
+        },
+        {
+          "k": 50,
+          "effort": 100,
+          "recall_at_k": 0.908,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 146.036,
+            "p50_ms": 127.547,
+            "p95_ms": 262.712,
+            "p99_ms": 411.588,
+            "max_ms": 634.422,
+            "qps": 6.85
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 15,
+            "duration_sec": 30.037,
+            "cpu_cores_avg": 1.661,
+            "cpu_cores_p95": 2.1486,
+            "cpu_cores_max": 2.2091,
+            "cpu_pct_of_limit_max": 55.23,
+            "mem_gib_avg": 9.8354,
+            "mem_gib_p95": 11.73,
+            "mem_gib_max": 11.8,
+            "mem_pct_of_limit_max": 98.33,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.2091,
+                "mem_gib_max": 11.8
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.2091,
+                "mem_gib_max": 11.8
+              }
+            }
+          }
+        },
+        {
+          "k": 50,
+          "effort": 200,
+          "recall_at_k": 0.9561,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 92.922,
+            "p50_ms": 79.2,
+            "p95_ms": 206.45,
+            "p99_ms": 276.45,
+            "max_ms": 469.531,
+            "qps": 10.76
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 9,
+            "duration_sec": 18.602,
+            "cpu_cores_avg": 1.9512,
+            "cpu_cores_p95": 2.2989,
+            "cpu_cores_max": 2.4121,
+            "cpu_pct_of_limit_max": 60.3,
+            "mem_gib_avg": 8.4267,
+            "mem_gib_p95": 11.918,
+            "mem_gib_max": 11.95,
+            "mem_pct_of_limit_max": 99.58,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.4121,
+                "mem_gib_max": 11.95
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.4121,
+                "mem_gib_max": 11.95
+              }
+            }
+          }
+        },
+        {
+          "k": 50,
+          "effort": 400,
+          "recall_at_k": 0.9758,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 127.143,
+            "p50_ms": 116.278,
+            "p95_ms": 229.067,
+            "p99_ms": 262.581,
+            "max_ms": 478.698,
+            "qps": 7.86
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 12,
+            "duration_sec": 25.432,
+            "cpu_cores_avg": 1.7441,
+            "cpu_cores_p95": 1.8807,
+            "cpu_cores_max": 1.909,
+            "cpu_pct_of_limit_max": 47.73,
+            "mem_gib_avg": 9.5742,
+            "mem_gib_p95": 10.812,
+            "mem_gib_max": 10.9,
+            "mem_pct_of_limit_max": 90.83,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 1.909,
+                "mem_gib_max": 10.9
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 1.909,
+                "mem_gib_max": 10.9
+              }
+            }
+          }
+        }
+      ]
+    },
+    "b2": {
+      "k_10": {
+        "en": {
+          "k": 10,
+          "stratum": "en",
+          "hit_rate": 0.985,
+          "avg_hits_returned": 9.85,
+          "latency": {
+            "count": 200,
+            "mean_ms": 25.275,
+            "p50_ms": 22.024,
+            "p95_ms": 54.627,
+            "p99_ms": 92.037,
+            "max_ms": 123.341,
+            "qps": 39.56
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 3,
+            "duration_sec": 5.224,
+            "cpu_cores_avg": 1.912,
+            "cpu_cores_p95": 2.2933,
+            "cpu_cores_max": 2.3236,
+            "cpu_pct_of_limit_max": 58.09,
+            "mem_gib_avg": 10.0387,
+            "mem_gib_p95": 11.918,
+            "mem_gib_max": 11.96,
+            "mem_pct_of_limit_max": 99.67,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.3236,
+                "mem_gib_max": 11.96
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.3236,
+                "mem_gib_max": 11.96
+              }
+            }
+          }
+        },
+        "zh": {
+          "k": 10,
+          "stratum": "zh",
+          "hit_rate": 1.0,
+          "avg_hits_returned": 10.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 31.215,
+            "p50_ms": 23.882,
+            "p95_ms": 71.211,
+            "p99_ms": 138.398,
+            "max_ms": 303.246,
+            "qps": 32.04
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 3,
+            "duration_sec": 6.243,
+            "cpu_cores_avg": 1.4899,
+            "cpu_cores_p95": 2.0918,
+            "cpu_cores_max": 2.1967,
+            "cpu_pct_of_limit_max": 54.92,
+            "mem_gib_avg": 7.057,
+            "mem_gib_p95": 7.3148,
+            "mem_gib_max": 7.33,
+            "mem_pct_of_limit_max": 61.08,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.1967,
+                "mem_gib_max": 7.33
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.1967,
+                "mem_gib_max": 7.33
+              }
+            }
+          }
+        },
+        "mixed": {
+          "k": 10,
+          "stratum": "mixed",
+          "hit_rate": 1.0,
+          "avg_hits_returned": 10.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 9.883,
+            "p50_ms": 5.819,
+            "p95_ms": 23.408,
+            "p99_ms": 35.544,
+            "max_ms": 40.625,
+            "qps": 101.17
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 1.977,
+            "cpu_cores_avg": 1.5665,
+            "cpu_cores_p95": 1.5665,
+            "cpu_cores_max": 1.5665,
+            "cpu_pct_of_limit_max": 39.16,
+            "mem_gib_avg": 7.698,
+            "mem_gib_p95": 7.698,
+            "mem_gib_max": 7.698,
+            "mem_pct_of_limit_max": 64.15,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 1.5665,
+                "mem_gib_max": 7.698
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 1.5665,
+                "mem_gib_max": 7.698
+              }
+            }
+          }
+        }
+      },
+      "k_50": {
+        "en": {
+          "k": 50,
+          "stratum": "en",
+          "hit_rate": 0.985,
+          "avg_hits_returned": 48.78,
+          "latency": {
+            "count": 200,
+            "mean_ms": 106.093,
+            "p50_ms": 98.545,
+            "p95_ms": 199.653,
+            "p99_ms": 304.202,
+            "max_ms": 528.413,
+            "qps": 9.43
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 10,
+            "duration_sec": 21.219,
+            "cpu_cores_avg": 1.2577,
+            "cpu_cores_p95": 1.6046,
+            "cpu_cores_max": 1.845,
+            "cpu_pct_of_limit_max": 46.12,
+            "mem_gib_avg": 9.0643,
+            "mem_gib_p95": 11.4995,
+            "mem_gib_max": 11.72,
+            "mem_pct_of_limit_max": 97.67,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 1.845,
+                "mem_gib_max": 11.72
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 1.845,
+                "mem_gib_max": 11.72
+              }
+            }
+          }
+        },
+        "zh": {
+          "k": 50,
+          "stratum": "zh",
+          "hit_rate": 1.0,
+          "avg_hits_returned": 49.57,
+          "latency": {
+            "count": 200,
+            "mean_ms": 108.536,
+            "p50_ms": 105.946,
+            "p95_ms": 187.103,
+            "p99_ms": 289.943,
+            "max_ms": 384.367,
+            "qps": 9.21
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 11,
+            "duration_sec": 22.206,
+            "cpu_cores_avg": 1.5058,
+            "cpu_cores_p95": 2.0943,
+            "cpu_cores_max": 2.0976,
+            "cpu_pct_of_limit_max": 52.44,
+            "mem_gib_avg": 6.7906,
+            "mem_gib_p95": 8.6625,
+            "mem_gib_max": 8.825,
+            "mem_pct_of_limit_max": 73.54,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.0976,
+                "mem_gib_max": 8.825
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.0976,
+                "mem_gib_max": 8.825
+              }
+            }
+          }
+        },
+        "mixed": {
+          "k": 50,
+          "stratum": "mixed",
+          "hit_rate": 1.0,
+          "avg_hits_returned": 50.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 49.554,
+            "p50_ms": 43.113,
+            "p95_ms": 106.157,
+            "p99_ms": 127.53,
+            "max_ms": 134.247,
+            "qps": 20.18
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 5,
+            "duration_sec": 10.279,
+            "cpu_cores_avg": 2.0355,
+            "cpu_cores_p95": 2.1541,
+            "cpu_cores_max": 2.1553,
+            "cpu_pct_of_limit_max": 53.88,
+            "mem_gib_avg": 6.1306,
+            "mem_gib_p95": 6.5398,
+            "mem_gib_max": 6.576,
+            "mem_pct_of_limit_max": 54.8,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.1553,
+                "mem_gib_max": 6.576
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.1553,
+                "mem_gib_max": 6.576
+              }
+            }
+          }
+        }
+      }
+    },
+    "b3": {
+      "ann_filtered": {
+        "filter_50": {
+          "filter": {
+            "status": "active"
+          },
+          "k": 10,
+          "effort": 200,
+          "recall_at_k": 0.973,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 118.801,
+            "p50_ms": 73.996,
+            "p95_ms": 188.188,
+            "p99_ms": 289.563,
+            "max_ms": 6555.879,
+            "qps": 8.42
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 12,
+            "duration_sec": 24.708,
+            "cpu_cores_avg": 3.0602,
+            "cpu_cores_p95": 5.7344,
+            "cpu_cores_max": 5.9041,
+            "cpu_pct_of_limit_max": 147.6,
+            "mem_gib_avg": 8.7194,
+            "mem_gib_p95": 9.8099,
+            "mem_gib_max": 9.866,
+            "mem_pct_of_limit_max": 82.22,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 5.9041,
+                "mem_gib_max": 9.866
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 5.9041,
+                "mem_gib_max": 9.866
+              }
+            }
+          }
+        },
+        "filter_10": {
+          "filter": {
+            "category_in": [
+              "cat_11",
+              "cat_09"
+            ]
+          },
+          "k": 10,
+          "effort": 200,
+          "recall_at_k": 0.9965,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 86.587,
+            "p50_ms": 69.766,
+            "p95_ms": 169.744,
+            "p99_ms": 478.044,
+            "max_ms": 591.336,
+            "qps": 11.55
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 9,
+            "duration_sec": 17.856,
+            "cpu_cores_avg": 3.08,
+            "cpu_cores_p95": 3.3388,
+            "cpu_cores_max": 3.3593,
+            "cpu_pct_of_limit_max": 83.98,
+            "mem_gib_avg": 7.122,
+            "mem_gib_p95": 9.49,
+            "mem_gib_max": 10.5,
+            "mem_pct_of_limit_max": 87.5,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 3.3593,
+                "mem_gib_max": 10.5
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 3.3593,
+                "mem_gib_max": 10.5
+              }
+            }
+          }
+        },
+        "filter_1": {
+          "filter": {
+            "tenant_id": "tenant_0013"
+          },
+          "k": 10,
+          "effort": 200,
+          "recall_at_k": 1.0,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 102.427,
+            "p50_ms": 75.49,
+            "p95_ms": 232.885,
+            "p99_ms": 324.254,
+            "max_ms": 708.121,
+            "qps": 9.76
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 10,
+            "duration_sec": 20.617,
+            "cpu_cores_avg": 2.75,
+            "cpu_cores_p95": 2.964,
+            "cpu_cores_max": 3.0775,
+            "cpu_pct_of_limit_max": 76.94,
+            "mem_gib_avg": 10.1337,
+            "mem_gib_p95": 10.736,
+            "mem_gib_max": 10.79,
+            "mem_pct_of_limit_max": 89.92,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 3.0775,
+                "mem_gib_max": 10.79
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 3.0775,
+                "mem_gib_max": 10.79
+              }
+            }
+          }
+        },
+        "filter_0_1": {
+          "filter": {
+            "tenant_id": "tenant_0013",
+            "category": "cat_08"
+          },
+          "k": 10,
+          "effort": 200,
+          "recall_at_k": 1.0,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 11.469,
+            "p50_ms": 5.508,
+            "p95_ms": 34.907,
+            "p99_ms": 53.144,
+            "max_ms": 91.219,
+            "qps": 87.1
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 2.296,
+            "cpu_cores_avg": 2.1768,
+            "cpu_cores_p95": 2.1768,
+            "cpu_cores_max": 2.1768,
+            "cpu_pct_of_limit_max": 54.42,
+            "mem_gib_avg": 5.975,
+            "mem_gib_p95": 5.975,
+            "mem_gib_max": 5.975,
+            "mem_pct_of_limit_max": 49.79,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.1768,
+                "mem_gib_max": 5.975
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.1768,
+                "mem_gib_max": 5.975
+              }
+            }
+          }
+        }
+      },
+      "fts_filtered": {
+        "filter_50": {
+          "filter": {
+            "status": "active"
+          },
+          "k": 10,
+          "hit_rate": 0.99,
+          "latency": {
+            "count": 200,
+            "mean_ms": 23.924,
+            "p50_ms": 19.731,
+            "p95_ms": 53.431,
+            "p99_ms": 64.356,
+            "max_ms": 132.219,
+            "qps": 41.8
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 2,
+            "duration_sec": 4.785,
+            "cpu_cores_avg": 2.2804,
+            "cpu_cores_p95": 2.3996,
+            "cpu_cores_max": 2.4129,
+            "cpu_pct_of_limit_max": 60.32,
+            "mem_gib_avg": 10.245,
+            "mem_gib_p95": 10.3395,
+            "mem_gib_max": 10.35,
+            "mem_pct_of_limit_max": 86.25,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.4129,
+                "mem_gib_max": 10.35
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.4129,
+                "mem_gib_max": 10.35
+              }
+            }
+          }
+        },
+        "filter_10": {
+          "filter": {
+            "category_in": [
+              "cat_11",
+              "cat_09"
+            ]
+          },
+          "k": 10,
+          "hit_rate": 0.99,
+          "latency": {
+            "count": 200,
+            "mean_ms": 39.715,
+            "p50_ms": 36.862,
+            "p95_ms": 75.509,
+            "p99_ms": 100.491,
+            "max_ms": 131.038,
+            "qps": 25.18
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.23,
+            "cpu_cores_avg": 2.1427,
+            "cpu_cores_p95": 2.4368,
+            "cpu_cores_max": 2.4787,
+            "cpu_pct_of_limit_max": 61.97,
+            "mem_gib_avg": 9.0165,
+            "mem_gib_p95": 9.4824,
+            "mem_gib_max": 9.528,
+            "mem_pct_of_limit_max": 79.4,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.4787,
+                "mem_gib_max": 9.528
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.4787,
+                "mem_gib_max": 9.528
+              }
+            }
+          }
+        },
+        "filter_1": {
+          "filter": {
+            "tenant_id": "tenant_0013"
+          },
+          "k": 10,
+          "hit_rate": 0.965,
+          "latency": {
+            "count": 200,
+            "mean_ms": 16.502,
+            "p50_ms": 13.181,
+            "p95_ms": 39.155,
+            "p99_ms": 52.698,
+            "max_ms": 90.295,
+            "qps": 60.59
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 2,
+            "duration_sec": 4.192,
+            "cpu_cores_avg": 1.6366,
+            "cpu_cores_p95": 2.0853,
+            "cpu_cores_max": 2.1351,
+            "cpu_pct_of_limit_max": 53.38,
+            "mem_gib_avg": 5.6095,
+            "mem_gib_p95": 5.7792,
+            "mem_gib_max": 5.798,
+            "mem_pct_of_limit_max": 48.32,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.1351,
+                "mem_gib_max": 5.798
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.1351,
+                "mem_gib_max": 5.798
+              }
+            }
+          }
+        },
+        "filter_0_1": {
+          "filter": {
+            "tenant_id": "tenant_0013",
+            "category": "cat_08"
+          },
+          "k": 10,
+          "hit_rate": 0.74,
+          "latency": {
+            "count": 200,
+            "mean_ms": 3.752,
+            "p50_ms": 3.43,
+            "p95_ms": 6.813,
+            "p99_ms": 11.119,
+            "max_ms": 13.775,
+            "qps": 266.45
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 1.719,
+            "cpu_cores_avg": 1.0804,
+            "cpu_cores_p95": 1.0804,
+            "cpu_cores_max": 1.0804,
+            "cpu_pct_of_limit_max": 27.01,
+            "mem_gib_avg": 5.995,
+            "mem_gib_p95": 5.995,
+            "mem_gib_max": 5.995,
+            "mem_pct_of_limit_max": 49.96,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 1.0804,
+                "mem_gib_max": 5.995
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 1.0804,
+                "mem_gib_max": 5.995
+              }
+            }
+          }
+        }
+      }
+    },
+    "b4": {
+      "ann_concurrency": {
+        "c_1": {
+          "concurrency": 1,
+          "duration_sec": 8.029,
+          "latency": {
+            "count": 92,
+            "mean_ms": 87.268,
+            "p50_ms": 60.408,
+            "p95_ms": 125.153,
+            "p99_ms": 797.708,
+            "max_ms": 1022.225,
+            "qps": 11.46,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.2826,
+              "under_100ms": 0.8913,
+              "under_200ms": 0.9674
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.226,
+            "cpu_cores_avg": 2.7981,
+            "cpu_cores_p95": 3.2628,
+            "cpu_cores_max": 3.3228,
+            "cpu_pct_of_limit_max": 83.07,
+            "mem_gib_avg": 7.2915,
+            "mem_gib_p95": 7.6789,
+            "mem_gib_max": 7.72,
+            "mem_pct_of_limit_max": 64.33,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 3.3228,
+                "mem_gib_max": 7.72
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 3.3228,
+                "mem_gib_max": 7.72
+              }
+            }
+          }
+        },
+        "c_4": {
+          "concurrency": 4,
+          "duration_sec": 8.022,
+          "latency": {
+            "count": 343,
+            "mean_ms": 93.449,
+            "p50_ms": 78.598,
+            "p95_ms": 251.446,
+            "p99_ms": 330.232,
+            "max_ms": 397.239,
+            "qps": 42.76,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.3353,
+              "under_100ms": 0.6676,
+              "under_200ms": 0.9038
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.254,
+            "cpu_cores_avg": 4.2398,
+            "cpu_cores_p95": 4.7631,
+            "cpu_cores_max": 4.7846,
+            "cpu_pct_of_limit_max": 119.62,
+            "mem_gib_avg": 9.9585,
+            "mem_gib_p95": 10.16,
+            "mem_gib_max": 10.16,
+            "mem_pct_of_limit_max": 84.67,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.7846,
+                "mem_gib_max": 10.16
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.7846,
+                "mem_gib_max": 10.16
+              }
+            }
+          }
+        },
+        "c_8": {
+          "concurrency": 8,
+          "duration_sec": 8.039,
+          "latency": {
+            "count": 1117,
+            "mean_ms": 57.511,
+            "p50_ms": 28.492,
+            "p95_ms": 158.166,
+            "p99_ms": 323.462,
+            "max_ms": 1185.709,
+            "qps": 138.95,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.5828,
+              "under_100ms": 0.8908,
+              "under_200ms": 0.9749
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.121,
+            "cpu_cores_avg": 3.9999,
+            "cpu_cores_p95": 4.2783,
+            "cpu_cores_max": 4.3192,
+            "cpu_pct_of_limit_max": 107.98,
+            "mem_gib_avg": 6.2882,
+            "mem_gib_p95": 6.7908,
+            "mem_gib_max": 6.915,
+            "mem_pct_of_limit_max": 57.63,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.3192,
+                "mem_gib_max": 6.915
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.3192,
+                "mem_gib_max": 6.915
+              }
+            }
+          }
+        },
+        "c_16": {
+          "concurrency": 16,
+          "duration_sec": 8.089,
+          "latency": {
+            "count": 3056,
+            "mean_ms": 42.254,
+            "p50_ms": 29.821,
+            "p95_ms": 77.429,
+            "p99_ms": 86.332,
+            "max_ms": 102.482,
+            "qps": 377.78,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.5857,
+              "under_100ms": 0.999,
+              "under_200ms": 1.0
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.182,
+            "cpu_cores_avg": 3.9026,
+            "cpu_cores_p95": 4.0131,
+            "cpu_cores_max": 4.0159,
+            "cpu_pct_of_limit_max": 100.4,
+            "mem_gib_avg": 6.6325,
+            "mem_gib_p95": 6.633,
+            "mem_gib_max": 6.633,
+            "mem_pct_of_limit_max": 55.27,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.0159,
+                "mem_gib_max": 6.633
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.0159,
+                "mem_gib_max": 6.633
+              }
+            }
+          }
+        },
+        "c_32": {
+          "concurrency": 32,
+          "duration_sec": 8.107,
+          "latency": {
+            "count": 2868,
+            "mean_ms": 90.068,
+            "p50_ms": 93.155,
+            "p95_ms": 151.645,
+            "p99_ms": 205.352,
+            "max_ms": 328.529,
+            "qps": 353.76,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.1423,
+              "under_100ms": 0.6851,
+              "under_200ms": 0.984
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.233,
+            "cpu_cores_avg": 3.8843,
+            "cpu_cores_p95": 4.0602,
+            "cpu_cores_max": 4.0661,
+            "cpu_pct_of_limit_max": 101.65,
+            "mem_gib_avg": 5.1105,
+            "mem_gib_p95": 5.111,
+            "mem_gib_max": 5.111,
+            "mem_pct_of_limit_max": 42.59,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.0661,
+                "mem_gib_max": 5.111
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.0661,
+                "mem_gib_max": 5.111
+              }
+            }
+          }
+        }
+      },
+      "fts_concurrency": {
+        "c_1": {
+          "concurrency": 1,
+          "duration_sec": 8.004,
+          "latency": {
+            "count": 361,
+            "mean_ms": 22.171,
+            "p50_ms": 16.948,
+            "p95_ms": 53.93,
+            "p99_ms": 69.008,
+            "max_ms": 120.701,
+            "qps": 45.1,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.9141,
+              "under_100ms": 0.9972,
+              "under_200ms": 1.0
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.201,
+            "cpu_cores_avg": 2.1873,
+            "cpu_cores_p95": 2.27,
+            "cpu_cores_max": 2.2818,
+            "cpu_pct_of_limit_max": 57.05,
+            "mem_gib_avg": 8.7488,
+            "mem_gib_p95": 9.1947,
+            "mem_gib_max": 9.228,
+            "mem_pct_of_limit_max": 76.9,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.2818,
+                "mem_gib_max": 9.228
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.2818,
+                "mem_gib_max": 9.228
+              }
+            }
+          }
+        },
+        "c_4": {
+          "concurrency": 4,
+          "duration_sec": 8.025,
+          "latency": {
+            "count": 4808,
+            "mean_ms": 6.674,
+            "p50_ms": 4.253,
+            "p95_ms": 24.272,
+            "p99_ms": 44.07,
+            "max_ms": 87.365,
+            "qps": 599.1,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.9942,
+              "under_100ms": 1.0,
+              "under_200ms": 1.0
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.31,
+            "cpu_cores_avg": 3.8164,
+            "cpu_cores_p95": 4.0162,
+            "cpu_cores_max": 4.0172,
+            "cpu_pct_of_limit_max": 100.43,
+            "mem_gib_avg": 7.7852,
+            "mem_gib_p95": 10.18,
+            "mem_gib_max": 10.18,
+            "mem_pct_of_limit_max": 84.83,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.0172,
+                "mem_gib_max": 10.18
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.0172,
+                "mem_gib_max": 10.18
+              }
+            }
+          }
+        },
+        "c_8": {
+          "concurrency": 8,
+          "duration_sec": 8.012,
+          "latency": {
+            "count": 11255,
+            "mean_ms": 5.69,
+            "p50_ms": 3.708,
+            "p95_ms": 23.099,
+            "p99_ms": 39.659,
+            "max_ms": 138.205,
+            "qps": 1404.8,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.9958,
+              "under_100ms": 0.9995,
+              "under_200ms": 1.0
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.13,
+            "cpu_cores_avg": 3.9068,
+            "cpu_cores_p95": 4.056,
+            "cpu_cores_max": 4.0627,
+            "cpu_pct_of_limit_max": 101.57,
+            "mem_gib_avg": 6.394,
+            "mem_gib_p95": 6.394,
+            "mem_gib_max": 6.394,
+            "mem_pct_of_limit_max": 53.28,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.0627,
+                "mem_gib_max": 6.394
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.0627,
+                "mem_gib_max": 6.394
+              }
+            }
+          }
+        },
+        "c_16": {
+          "concurrency": 16,
+          "duration_sec": 8.038,
+          "latency": {
+            "count": 11695,
+            "mean_ms": 10.978,
+            "p50_ms": 6.986,
+            "p95_ms": 37.646,
+            "p99_ms": 73.219,
+            "max_ms": 270.655,
+            "qps": 1455.02,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.9857,
+              "under_100ms": 0.9963,
+              "under_200ms": 0.9993
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.391,
+            "cpu_cores_avg": 3.9062,
+            "cpu_cores_p95": 4.8186,
+            "cpu_cores_max": 4.9629,
+            "cpu_pct_of_limit_max": 124.07,
+            "mem_gib_avg": 5.3273,
+            "mem_gib_p95": 6.4239,
+            "mem_gib_max": 6.698,
+            "mem_pct_of_limit_max": 55.82,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.9629,
+                "mem_gib_max": 6.698
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.9629,
+                "mem_gib_max": 6.698
+              }
+            }
+          }
+        },
+        "c_32": {
+          "concurrency": 32,
+          "duration_sec": 8.043,
+          "latency": {
+            "count": 14505,
+            "mean_ms": 17.706,
+            "p50_ms": 12.401,
+            "p95_ms": 50.079,
+            "p99_ms": 56.564,
+            "max_ms": 68.703,
+            "qps": 1803.49,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.9495,
+              "under_100ms": 1.0,
+              "under_200ms": 1.0
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.175,
+            "cpu_cores_avg": 3.8456,
+            "cpu_cores_p95": 3.9972,
+            "cpu_cores_max": 4.0031,
+            "cpu_pct_of_limit_max": 100.08,
+            "mem_gib_avg": 5.1105,
+            "mem_gib_p95": 5.111,
+            "mem_gib_max": 5.111,
+            "mem_pct_of_limit_max": 42.59,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.0031,
+                "mem_gib_max": 5.111
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.0031,
+                "mem_gib_max": 5.111
+              }
+            }
+          }
+        }
+      },
+      "ann_filtered_concurrency": {
+        "c_1": {
+          "concurrency": 1,
+          "duration_sec": 8.029,
+          "latency": {
+            "count": 55,
+            "mean_ms": 145.968,
+            "p50_ms": 130.419,
+            "p95_ms": 256.098,
+            "p99_ms": 370.655,
+            "max_ms": 476.074,
+            "qps": 6.85,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.0727,
+              "under_100ms": 0.2545,
+              "under_200ms": 0.7818
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.222,
+            "cpu_cores_avg": 2.8724,
+            "cpu_cores_p95": 3.0933,
+            "cpu_cores_max": 3.1061,
+            "cpu_pct_of_limit_max": 77.65,
+            "mem_gib_avg": 9.3575,
+            "mem_gib_p95": 9.4508,
+            "mem_gib_max": 9.464,
+            "mem_pct_of_limit_max": 78.87,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 3.1061,
+                "mem_gib_max": 9.464
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 3.1061,
+                "mem_gib_max": 9.464
+              }
+            }
+          }
+        },
+        "c_4": {
+          "concurrency": 4,
+          "duration_sec": 8.11,
+          "latency": {
+            "count": 122,
+            "mean_ms": 264.76,
+            "p50_ms": 200.895,
+            "p95_ms": 627.216,
+            "p99_ms": 1679.211,
+            "max_ms": 2026.377,
+            "qps": 15.04,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.041,
+              "under_100ms": 0.1311,
+              "under_200ms": 0.4918
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.218,
+            "cpu_cores_avg": 4.13,
+            "cpu_cores_p95": 4.3148,
+            "cpu_cores_max": 4.3387,
+            "cpu_pct_of_limit_max": 108.47,
+            "mem_gib_avg": 5.8825,
+            "mem_gib_p95": 6.4899,
+            "mem_gib_max": 6.537,
+            "mem_pct_of_limit_max": 54.47,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.3387,
+                "mem_gib_max": 6.537
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.3387,
+                "mem_gib_max": 6.537
+              }
+            }
+          }
+        },
+        "c_8": {
+          "concurrency": 8,
+          "duration_sec": 8.086,
+          "latency": {
+            "count": 1250,
+            "mean_ms": 51.619,
+            "p50_ms": 44.967,
+            "p95_ms": 104.88,
+            "p99_ms": 184.925,
+            "max_ms": 303.966,
+            "qps": 154.58,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.512,
+              "under_100ms": 0.9424,
+              "under_200ms": 0.992
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.198,
+            "cpu_cores_avg": 3.9404,
+            "cpu_cores_p95": 4.2917,
+            "cpu_cores_max": 4.3489,
+            "cpu_pct_of_limit_max": 108.72,
+            "mem_gib_avg": 6.6113,
+            "mem_gib_p95": 6.631,
+            "mem_gib_max": 6.631,
+            "mem_pct_of_limit_max": 55.26,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.3489,
+                "mem_gib_max": 6.631
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.3489,
+                "mem_gib_max": 6.631
+              }
+            }
+          }
+        },
+        "c_16": {
+          "concurrency": 16,
+          "duration_sec": 8.1,
+          "latency": {
+            "count": 1212,
+            "mean_ms": 106.039,
+            "p50_ms": 90.757,
+            "p95_ms": 191.484,
+            "p99_ms": 597.618,
+            "max_ms": 983.1,
+            "qps": 149.62,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.1807,
+              "under_100ms": 0.6188,
+              "under_200ms": 0.9587
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.211,
+            "cpu_cores_avg": 3.8632,
+            "cpu_cores_p95": 4.0195,
+            "cpu_cores_max": 4.0297,
+            "cpu_pct_of_limit_max": 100.74,
+            "mem_gib_avg": 4.9312,
+            "mem_gib_p95": 4.944,
+            "mem_gib_max": 4.944,
+            "mem_pct_of_limit_max": 41.2,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.0297,
+                "mem_gib_max": 4.944
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.0297,
+                "mem_gib_max": 4.944
+              }
+            }
+          }
+        },
+        "c_32": {
+          "concurrency": 32,
+          "duration_sec": 8.094,
+          "latency": {
+            "count": 1571,
+            "mean_ms": 164.065,
+            "p50_ms": 166.007,
+            "p95_ms": 264.042,
+            "p99_ms": 286.598,
+            "max_ms": 305.971,
+            "qps": 194.1,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.0045,
+              "under_100ms": 0.021,
+              "under_200ms": 0.8479
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.18,
+            "cpu_cores_avg": 3.9053,
+            "cpu_cores_p95": 4.0023,
+            "cpu_cores_max": 4.0042,
+            "cpu_pct_of_limit_max": 100.11,
+            "mem_gib_avg": 5.111,
+            "mem_gib_p95": 5.111,
+            "mem_gib_max": 5.111,
+            "mem_pct_of_limit_max": 42.59,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.0042,
+                "mem_gib_max": 5.111
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 4.0042,
+                "mem_gib_max": 5.111
+              }
+            }
+          }
+        }
+      },
+      "open_loop_ann": {
+        "qps_20": {
+          "target_qps": 20,
+          "scheduled_requests": 160,
+          "dropped_overload_count": 0,
+          "duration_sec": 7.977,
+          "achieved_qps": 20.06,
+          "e2e_latency": {
+            "count": 160,
+            "mean_ms": 25.692,
+            "p50_ms": 22.724,
+            "p95_ms": 34.125,
+            "p99_ms": 149.983,
+            "max_ms": 190.901,
+            "qps": 20.06,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.975,
+              "under_100ms": 0.9812,
+              "under_200ms": 1.0
+            }
+          },
+          "service_latency": {
+            "count": 160,
+            "mean_ms": 18.813,
+            "p50_ms": 15.898,
+            "p95_ms": 27.507,
+            "p99_ms": 143.564,
+            "max_ms": 183.079,
+            "qps": 20.06
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.274,
+            "cpu_cores_avg": 0.666,
+            "cpu_cores_p95": 0.7498,
+            "cpu_cores_max": 0.7625,
+            "cpu_pct_of_limit_max": 19.06,
+            "mem_gib_avg": 5.039,
+            "mem_gib_p95": 5.115,
+            "mem_gib_max": 5.115,
+            "mem_pct_of_limit_max": 42.62,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 0.7625,
+                "mem_gib_max": 5.115
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 0.7625,
+                "mem_gib_max": 5.115
+              }
+            }
+          }
+        },
+        "qps_50": {
+          "target_qps": 50,
+          "scheduled_requests": 400,
+          "dropped_overload_count": 0,
+          "duration_sec": 7.998,
+          "achieved_qps": 50.01,
+          "e2e_latency": {
+            "count": 400,
+            "mean_ms": 14.795,
+            "p50_ms": 14.279,
+            "p95_ms": 25.153,
+            "p99_ms": 32.181,
+            "max_ms": 40.145,
+            "qps": 50.01,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 1.0,
+              "under_100ms": 1.0,
+              "under_200ms": 1.0
+            }
+          },
+          "service_latency": {
+            "count": 400,
+            "mean_ms": 9.801,
+            "p50_ms": 8.458,
+            "p95_ms": 18.327,
+            "p99_ms": 28.915,
+            "max_ms": 31.515,
+            "qps": 50.01
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.203,
+            "cpu_cores_avg": 1.0596,
+            "cpu_cores_p95": 1.4216,
+            "cpu_cores_max": 1.4719,
+            "cpu_pct_of_limit_max": 36.8,
+            "mem_gib_avg": 5.057,
+            "mem_gib_p95": 5.0754,
+            "mem_gib_max": 5.076,
+            "mem_pct_of_limit_max": 42.3,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 1.4719,
+                "mem_gib_max": 5.076
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 1.4719,
+                "mem_gib_max": 5.076
+              }
+            }
+          }
+        },
+        "qps_100": {
+          "target_qps": 100,
+          "scheduled_requests": 800,
+          "dropped_overload_count": 0,
+          "duration_sec": 8.001,
+          "achieved_qps": 99.99,
+          "e2e_latency": {
+            "count": 800,
+            "mean_ms": 8.818,
+            "p50_ms": 8.482,
+            "p95_ms": 11.371,
+            "p99_ms": 14.874,
+            "max_ms": 82.749,
+            "qps": 99.99,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.995,
+              "under_100ms": 1.0,
+              "under_200ms": 1.0
+            }
+          },
+          "service_latency": {
+            "count": 800,
+            "mean_ms": 6.14,
+            "p50_ms": 5.489,
+            "p95_ms": 7.662,
+            "p99_ms": 12.445,
+            "max_ms": 80.943,
+            "qps": 99.99
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.126,
+            "cpu_cores_avg": 1.2348,
+            "cpu_cores_p95": 1.2931,
+            "cpu_cores_max": 1.2977,
+            "cpu_pct_of_limit_max": 32.44,
+            "mem_gib_avg": 5.0762,
+            "mem_gib_p95": 5.0769,
+            "mem_gib_max": 5.077,
+            "mem_pct_of_limit_max": 42.31,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 1.2977,
+                "mem_gib_max": 5.077
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 1.2977,
+                "mem_gib_max": 5.077
+              }
+            }
+          }
+        },
+        "qps_200": {
+          "target_qps": 200,
+          "scheduled_requests": 1600,
+          "dropped_overload_count": 0,
+          "duration_sec": 8.003,
+          "achieved_qps": 199.92,
+          "e2e_latency": {
+            "count": 1600,
+            "mean_ms": 6.885,
+            "p50_ms": 6.711,
+            "p95_ms": 8.263,
+            "p99_ms": 12.352,
+            "max_ms": 44.231,
+            "qps": 199.92,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 1.0,
+              "under_100ms": 1.0,
+              "under_200ms": 1.0
+            }
+          },
+          "service_latency": {
+            "count": 1600,
+            "mean_ms": 5.684,
+            "p50_ms": 5.42,
+            "p95_ms": 6.657,
+            "p99_ms": 10.839,
+            "max_ms": 42.293,
+            "qps": 199.92
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.133,
+            "cpu_cores_avg": 2.357,
+            "cpu_cores_p95": 2.4907,
+            "cpu_cores_max": 2.5063,
+            "cpu_pct_of_limit_max": 62.66,
+            "mem_gib_avg": 5.0787,
+            "mem_gib_p95": 5.081,
+            "mem_gib_max": 5.081,
+            "mem_pct_of_limit_max": 42.34,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.5063,
+                "mem_gib_max": 5.081
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-elasticsearch": {
+                "cpu_cores_max": 2.5063,
+                "mem_gib_max": 5.081
+              }
+            }
+          }
+        }
+      },
+      "mixed_workload": {
+        "concurrency": 8,
+        "target_write_rate_dps": 50,
+        "actual_docs_written": 740,
+        "duration_sec": 15.044,
+        "ann_latency": {
+          "count": 3161,
+          "mean_ms": 19.009,
+          "p50_ms": 12.252,
+          "p95_ms": 55.187,
+          "p99_ms": 66.79,
+          "max_ms": 90.765,
+          "qps": 210.12,
+          "error_count": 0,
+          "error_rate": 0.0,
+          "sla_pass_rate": {
+            "under_50ms": 0.9105,
+            "under_100ms": 1.0,
+            "under_200ms": 1.0
+          }
+        },
+        "fts_latency": {
+          "count": 5924,
+          "mean_ms": 10.137,
+          "p50_ms": 6.099,
+          "p95_ms": 43.496,
+          "p99_ms": 56.771,
+          "max_ms": 83.206,
+          "qps": 393.78,
+          "error_count": 0,
+          "error_rate": 0.0,
+          "sla_pass_rate": {
+            "under_50ms": 0.9781,
+            "under_100ms": 1.0,
+            "under_200ms": 1.0
+          }
+        },
+        "resources": {
+          "monitor_mode": "docker",
+          "shard_count_configured": 1,
+          "shard_count_observed": 1,
+          "samples": 7,
+          "duration_sec": 15.047,
+          "cpu_cores_avg": 4.0137,
+          "cpu_cores_p95": 4.1371,
+          "cpu_cores_max": 4.1785,
+          "cpu_pct_of_limit_max": 104.46,
+          "mem_gib_avg": 5.5921,
+          "mem_gib_p95": 5.8912,
+          "mem_gib_max": 5.896,
+          "mem_pct_of_limit_max": 49.13,
+          "shard_cpu_skew_max_over_mean": null,
+          "shard_mem_skew_max_over_mean": null,
+          "per_shard_peak": {
+            "vec-eval-elasticsearch": {
+              "cpu_cores_max": 4.1785,
+              "mem_gib_max": 5.896
+            }
+          },
+          "per_container_peak": {
+            "vec-eval-elasticsearch": {
+              "cpu_cores_max": 4.1785,
+              "mem_gib_max": 5.896
+            }
+          }
+        }
+      }
+    }
+  }
+}

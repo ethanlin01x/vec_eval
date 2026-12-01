@@ -1,0 +1,2364 @@
+{
+  "run_name": "public_1m_local",
+  "db": "postgres",
+  "shard_count": 1,
+  "routing_strategy": "doc_id",
+  "quantization": "fp32",
+  "vector_dims": 1024,
+  "started_at_utc": "20261201T192437Z",
+  "monitor_mode": "docker",
+  "phases": {
+    "a1": {
+      "mode": "load_then_index",
+      "quantization": "fp32",
+      "total_docs": 1000000,
+      "batch_size": 2000,
+      "write_sec": 283.379,
+      "write_docs_per_sec": 3528.84,
+      "batch_latency": {
+        "count": 500,
+        "mean_ms": 450.723,
+        "p50_ms": 446.632,
+        "p95_ms": 478.114,
+        "p99_ms": 534.364,
+        "max_ms": 1090.515,
+        "qps": 1.76
+      },
+      "index_timings_sec": {
+        "meta_index_sec": 1.893,
+        "fts_index_sec": 9.585,
+        "ann_index_sec": 978.956
+      },
+      "wait_searchable_sec": 0.0,
+      "total_ingest_and_index_sec": 1273.813,
+      "storage": {
+        "table_bytes": 6245113856,
+        "all_indexes_bytes": 8388100096,
+        "total_bytes": 14633213952,
+        "fts_index_bytes": 88023040,
+        "ann_index_bytes": 8192008192,
+        "total_gib": 13.6282
+      },
+      "resources_write": {
+        "monitor_mode": "docker",
+        "shard_count_configured": 1,
+        "shard_count_observed": 1,
+        "samples": 136,
+        "duration_sec": 283.383,
+        "cpu_cores_avg": 0.4217,
+        "cpu_cores_p95": 0.4956,
+        "cpu_cores_max": 0.8111,
+        "cpu_pct_of_limit_max": 20.28,
+        "mem_gib_avg": 2.3942,
+        "mem_gib_p95": 3.1632,
+        "mem_gib_max": 3.194,
+        "mem_pct_of_limit_max": 26.62,
+        "shard_cpu_skew_max_over_mean": null,
+        "shard_mem_skew_max_over_mean": null,
+        "per_shard_peak": {
+          "vec-eval-postgres": {
+            "cpu_cores_max": 0.8111,
+            "mem_gib_max": 3.194
+          }
+        },
+        "per_container_peak": {
+          "vec-eval-postgres": {
+            "cpu_cores_max": 0.8111,
+            "mem_gib_max": 3.194
+          }
+        }
+      },
+      "resources_index": {
+        "monitor_mode": "docker",
+        "shard_count_configured": 1,
+        "shard_count_observed": 1,
+        "samples": 479,
+        "duration_sec": 994.324,
+        "cpu_cores_avg": 3.8188,
+        "cpu_cores_p95": 4.4773,
+        "cpu_cores_max": 4.9579,
+        "cpu_pct_of_limit_max": 123.95,
+        "mem_gib_avg": 6.9935,
+        "mem_gib_p95": 7.519,
+        "mem_gib_max": 7.582,
+        "mem_pct_of_limit_max": 63.18,
+        "shard_cpu_skew_max_over_mean": null,
+        "shard_mem_skew_max_over_mean": null,
+        "per_shard_peak": {
+          "vec-eval-postgres": {
+            "cpu_cores_max": 4.9579,
+            "mem_gib_max": 7.582
+          }
+        },
+        "per_container_peak": {
+          "vec-eval-postgres": {
+            "cpu_cores_max": 4.9579,
+            "mem_gib_max": 7.582
+          }
+        }
+      }
+    },
+    "a2": {
+      "batch_size_1": {
+        "batch_size": 1,
+        "ops_done": 1000,
+        "elapsed_sec": 28.847,
+        "ops_per_sec": 34.67,
+        "batch_latency": {
+          "count": 1000,
+          "mean_ms": 28.749,
+          "p50_ms": 23.951,
+          "p95_ms": 66.809,
+          "p99_ms": 120.018,
+          "max_ms": 369.832,
+          "qps": 34.67
+        },
+        "resources": {
+          "monitor_mode": "docker",
+          "shard_count_configured": 1,
+          "shard_count_observed": 1,
+          "samples": 14,
+          "duration_sec": 28.847,
+          "cpu_cores_avg": 0.8772,
+          "cpu_cores_p95": 0.951,
+          "cpu_cores_max": 0.9531,
+          "cpu_pct_of_limit_max": 23.83,
+          "mem_gib_avg": 3.1755,
+          "mem_gib_p95": 3.1784,
+          "mem_gib_max": 3.179,
+          "mem_pct_of_limit_max": 26.49,
+          "shard_cpu_skew_max_over_mean": null,
+          "shard_mem_skew_max_over_mean": null,
+          "per_shard_peak": {
+            "vec-eval-postgres": {
+              "cpu_cores_max": 0.9531,
+              "mem_gib_max": 3.179
+            }
+          },
+          "per_container_peak": {
+            "vec-eval-postgres": {
+              "cpu_cores_max": 0.9531,
+              "mem_gib_max": 3.179
+            }
+          }
+        }
+      },
+      "batch_size_50": {
+        "batch_size": 50,
+        "ops_done": 1000,
+        "elapsed_sec": 12.251,
+        "ops_per_sec": 81.62,
+        "batch_latency": {
+          "count": 20,
+          "mean_ms": 610.993,
+          "p50_ms": 568.179,
+          "p95_ms": 1071.321,
+          "p99_ms": 1138.32,
+          "max_ms": 1155.07,
+          "qps": 1.63
+        },
+        "resources": {
+          "monitor_mode": "docker",
+          "shard_count_configured": 1,
+          "shard_count_observed": 1,
+          "samples": 6,
+          "duration_sec": 12.252,
+          "cpu_cores_avg": 1.0533,
+          "cpu_cores_p95": 1.1483,
+          "cpu_cores_max": 1.178,
+          "cpu_pct_of_limit_max": 29.45,
+          "mem_gib_avg": 3.1732,
+          "mem_gib_p95": 3.174,
+          "mem_gib_max": 3.174,
+          "mem_pct_of_limit_max": 26.45,
+          "shard_cpu_skew_max_over_mean": null,
+          "shard_mem_skew_max_over_mean": null,
+          "per_shard_peak": {
+            "vec-eval-postgres": {
+              "cpu_cores_max": 1.178,
+              "mem_gib_max": 3.174
+            }
+          },
+          "per_container_peak": {
+            "vec-eval-postgres": {
+              "cpu_cores_max": 1.178,
+              "mem_gib_max": 3.174
+            }
+          }
+        }
+      }
+    },
+    "a3": {
+      "bg_rate_0_dps": {
+        "bg_write_rate_dps": 0,
+        "num_probes": 15,
+        "fts_visibility_ms": {
+          "count": 15,
+          "mean_ms": 1.135,
+          "p50_ms": 0.917,
+          "p95_ms": 2.012,
+          "p99_ms": 3.438,
+          "max_ms": 3.795,
+          "qps": 880.73
+        },
+        "fts_timeout_count": 0,
+        "ann_visibility_ms": {
+          "count": 15,
+          "mean_ms": 8.15,
+          "p50_ms": 7.158,
+          "p95_ms": 12.713,
+          "p99_ms": 13.184,
+          "max_ms": 13.301,
+          "qps": 122.69
+        },
+        "ann_timeout_count": 0,
+        "resources": {
+          "monitor_mode": "docker",
+          "shard_count_configured": 1,
+          "shard_count_observed": 1,
+          "samples": 1,
+          "duration_sec": 1.948,
+          "cpu_cores_avg": 0.129,
+          "cpu_cores_p95": 0.129,
+          "cpu_cores_max": 0.129,
+          "cpu_pct_of_limit_max": 3.23,
+          "mem_gib_avg": 3.172,
+          "mem_gib_p95": 3.172,
+          "mem_gib_max": 3.172,
+          "mem_pct_of_limit_max": 26.43,
+          "shard_cpu_skew_max_over_mean": null,
+          "shard_mem_skew_max_over_mean": null,
+          "per_shard_peak": {
+            "vec-eval-postgres": {
+              "cpu_cores_max": 0.129,
+              "mem_gib_max": 3.172
+            }
+          },
+          "per_container_peak": {
+            "vec-eval-postgres": {
+              "cpu_cores_max": 0.129,
+              "mem_gib_max": 3.172
+            }
+          }
+        }
+      },
+      "bg_rate_50_dps": {
+        "bg_write_rate_dps": 50,
+        "num_probes": 15,
+        "fts_visibility_ms": {
+          "count": 15,
+          "mean_ms": 0.963,
+          "p50_ms": 0.969,
+          "p95_ms": 1.108,
+          "p99_ms": 1.128,
+          "max_ms": 1.133,
+          "qps": 1038.78
+        },
+        "fts_timeout_count": 0,
+        "ann_visibility_ms": {
+          "count": 13,
+          "mean_ms": 8.319,
+          "p50_ms": 8.204,
+          "p95_ms": 11.63,
+          "p99_ms": 13.155,
+          "max_ms": 13.536,
+          "qps": 120.2
+        },
+        "ann_timeout_count": 2,
+        "resources": {
+          "monitor_mode": "docker",
+          "shard_count_configured": 1,
+          "shard_count_observed": 1,
+          "samples": 30,
+          "duration_sec": 60.956,
+          "cpu_cores_avg": 0.6772,
+          "cpu_cores_p95": 0.86,
+          "cpu_cores_max": 0.926,
+          "cpu_pct_of_limit_max": 23.15,
+          "mem_gib_avg": 3.1918,
+          "mem_gib_p95": 3.177,
+          "mem_gib_max": 3.667,
+          "mem_pct_of_limit_max": 30.56,
+          "shard_cpu_skew_max_over_mean": null,
+          "shard_mem_skew_max_over_mean": null,
+          "per_shard_peak": {
+            "vec-eval-postgres": {
+              "cpu_cores_max": 0.926,
+              "mem_gib_max": 3.667
+            }
+          },
+          "per_container_peak": {
+            "vec-eval-postgres": {
+              "cpu_cores_max": 0.926,
+              "mem_gib_max": 3.667
+            }
+          }
+        }
+      }
+    },
+    "b1": {
+      "runs": [
+        {
+          "k": 10,
+          "effort": 20,
+          "recall_at_k": 0.892,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 6.636,
+            "p50_ms": 6.16,
+            "p95_ms": 13.79,
+            "p99_ms": 20.804,
+            "max_ms": 21.937,
+            "qps": 150.56
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 1.397,
+            "cpu_cores_avg": 0.8609,
+            "cpu_cores_p95": 0.8609,
+            "cpu_cores_max": 0.8609,
+            "cpu_pct_of_limit_max": 21.52,
+            "mem_gib_avg": 3.193,
+            "mem_gib_p95": 3.193,
+            "mem_gib_max": 3.193,
+            "mem_pct_of_limit_max": 26.61,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.8609,
+                "mem_gib_max": 3.193
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.8609,
+                "mem_gib_max": 3.193
+              }
+            }
+          }
+        },
+        {
+          "k": 10,
+          "effort": 40,
+          "recall_at_k": 0.923,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 3.476,
+            "p50_ms": 2.712,
+            "p95_ms": 6.815,
+            "p99_ms": 19.651,
+            "max_ms": 32.279,
+            "qps": 287.26
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 2.022,
+            "cpu_cores_avg": 0.0967,
+            "cpu_cores_p95": 0.0967,
+            "cpu_cores_max": 0.0967,
+            "cpu_pct_of_limit_max": 2.42,
+            "mem_gib_avg": 3.176,
+            "mem_gib_p95": 3.176,
+            "mem_gib_max": 3.176,
+            "mem_pct_of_limit_max": 26.47,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.0967,
+                "mem_gib_max": 3.176
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.0967,
+                "mem_gib_max": 3.176
+              }
+            }
+          }
+        },
+        {
+          "k": 10,
+          "effort": 80,
+          "recall_at_k": 0.9595,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 5.667,
+            "p50_ms": 4.516,
+            "p95_ms": 12.499,
+            "p99_ms": 25.658,
+            "max_ms": 32.693,
+            "qps": 176.3
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 2.012,
+            "cpu_cores_avg": 0.204,
+            "cpu_cores_p95": 0.204,
+            "cpu_cores_max": 0.204,
+            "cpu_pct_of_limit_max": 5.1,
+            "mem_gib_avg": 3.176,
+            "mem_gib_p95": 3.176,
+            "mem_gib_max": 3.176,
+            "mem_pct_of_limit_max": 26.47,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.204,
+                "mem_gib_max": 3.176
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.204,
+                "mem_gib_max": 3.176
+              }
+            }
+          }
+        },
+        {
+          "k": 10,
+          "effort": 160,
+          "recall_at_k": 0.97,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 10.989,
+            "p50_ms": 10.139,
+            "p95_ms": 20.296,
+            "p99_ms": 26.062,
+            "max_ms": 28.545,
+            "qps": 90.95
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 2.199,
+            "cpu_cores_avg": 0.9408,
+            "cpu_cores_p95": 0.9408,
+            "cpu_cores_max": 0.9408,
+            "cpu_pct_of_limit_max": 23.52,
+            "mem_gib_avg": 3.176,
+            "mem_gib_p95": 3.176,
+            "mem_gib_max": 3.176,
+            "mem_pct_of_limit_max": 26.47,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.9408,
+                "mem_gib_max": 3.176
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.9408,
+                "mem_gib_max": 3.176
+              }
+            }
+          }
+        },
+        {
+          "k": 50,
+          "effort": 20,
+          "recall_at_k": 0.3644,
+          "underfill_rate": 1.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 4.704,
+            "p50_ms": 4.561,
+            "p95_ms": 5.608,
+            "p99_ms": 8.267,
+            "max_ms": 11.67,
+            "qps": 212.26
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 1.826,
+            "cpu_cores_avg": 0.2063,
+            "cpu_cores_p95": 0.2063,
+            "cpu_cores_max": 0.2063,
+            "cpu_pct_of_limit_max": 5.16,
+            "mem_gib_avg": 3.176,
+            "mem_gib_p95": 3.176,
+            "mem_gib_max": 3.176,
+            "mem_pct_of_limit_max": 26.47,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.2063,
+                "mem_gib_max": 3.176
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.2063,
+                "mem_gib_max": 3.176
+              }
+            }
+          }
+        },
+        {
+          "k": 50,
+          "effort": 40,
+          "recall_at_k": 0.7516,
+          "underfill_rate": 1.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 9.76,
+            "p50_ms": 8.871,
+            "p95_ms": 16.112,
+            "p99_ms": 28.695,
+            "max_ms": 38.557,
+            "qps": 102.36
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 1.998,
+            "cpu_cores_avg": 0.9103,
+            "cpu_cores_p95": 0.9103,
+            "cpu_cores_max": 0.9103,
+            "cpu_pct_of_limit_max": 22.76,
+            "mem_gib_avg": 3.176,
+            "mem_gib_p95": 3.176,
+            "mem_gib_max": 3.176,
+            "mem_pct_of_limit_max": 26.47,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.9103,
+                "mem_gib_max": 3.176
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.9103,
+                "mem_gib_max": 3.176
+              }
+            }
+          }
+        },
+        {
+          "k": 50,
+          "effort": 80,
+          "recall_at_k": 0.9537,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 6.021,
+            "p50_ms": 5.39,
+            "p95_ms": 9.164,
+            "p99_ms": 17.3,
+            "max_ms": 30.926,
+            "qps": 165.84
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 2.024,
+            "cpu_cores_avg": 0.2413,
+            "cpu_cores_p95": 0.2413,
+            "cpu_cores_max": 0.2413,
+            "cpu_pct_of_limit_max": 6.03,
+            "mem_gib_avg": 3.176,
+            "mem_gib_p95": 3.176,
+            "mem_gib_max": 3.176,
+            "mem_pct_of_limit_max": 26.47,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.2413,
+                "mem_gib_max": 3.176
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.2413,
+                "mem_gib_max": 3.176
+              }
+            }
+          }
+        },
+        {
+          "k": 50,
+          "effort": 160,
+          "recall_at_k": 0.9651,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 2.999,
+            "p50_ms": 2.554,
+            "p95_ms": 4.094,
+            "p99_ms": 15.799,
+            "max_ms": 16.913,
+            "qps": 332.2
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 2.022,
+            "cpu_cores_avg": 0.1359,
+            "cpu_cores_p95": 0.1359,
+            "cpu_cores_max": 0.1359,
+            "cpu_pct_of_limit_max": 3.4,
+            "mem_gib_avg": 3.176,
+            "mem_gib_p95": 3.176,
+            "mem_gib_max": 3.176,
+            "mem_pct_of_limit_max": 26.47,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1359,
+                "mem_gib_max": 3.176
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1359,
+                "mem_gib_max": 3.176
+              }
+            }
+          }
+        }
+      ]
+    },
+    "b2": {
+      "k_10": {
+        "en": {
+          "k": 10,
+          "stratum": "en",
+          "hit_rate": 0.75,
+          "avg_hits_returned": 7.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 29.737,
+            "p50_ms": 2.457,
+            "p95_ms": 129.097,
+            "p99_ms": 560.746,
+            "max_ms": 986.149,
+            "qps": 33.63
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 3,
+            "duration_sec": 5.977,
+            "cpu_cores_avg": 1.2672,
+            "cpu_cores_p95": 1.671,
+            "cpu_cores_max": 1.7418,
+            "cpu_pct_of_limit_max": 43.55,
+            "mem_gib_avg": 3.181,
+            "mem_gib_p95": 3.1862,
+            "mem_gib_max": 3.187,
+            "mem_pct_of_limit_max": 26.56,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 1.7418,
+                "mem_gib_max": 3.187
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 1.7418,
+                "mem_gib_max": 3.187
+              }
+            }
+          }
+        },
+        "zh": {
+          "k": 10,
+          "stratum": "zh",
+          "hit_rate": 0.23,
+          "avg_hits_returned": 2.3,
+          "latency": {
+            "count": 200,
+            "mean_ms": 1.207,
+            "p50_ms": 0.933,
+            "p95_ms": 2.371,
+            "p99_ms": 5.911,
+            "max_ms": 19.43,
+            "qps": 827.84
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 2.03,
+            "cpu_cores_avg": 0.1222,
+            "cpu_cores_p95": 0.1222,
+            "cpu_cores_max": 0.1222,
+            "cpu_pct_of_limit_max": 3.06,
+            "mem_gib_avg": 3.187,
+            "mem_gib_p95": 3.187,
+            "mem_gib_max": 3.187,
+            "mem_pct_of_limit_max": 26.56,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1222,
+                "mem_gib_max": 3.187
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1222,
+                "mem_gib_max": 3.187
+              }
+            }
+          }
+        },
+        "mixed": {
+          "k": 10,
+          "stratum": "mixed",
+          "hit_rate": 0.035,
+          "avg_hits_returned": 0.28,
+          "latency": {
+            "count": 200,
+            "mean_ms": 1.565,
+            "p50_ms": 1.388,
+            "p95_ms": 2.216,
+            "p99_ms": 3.774,
+            "max_ms": 13.003,
+            "qps": 638.44
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 2.038,
+            "cpu_cores_avg": 0.1644,
+            "cpu_cores_p95": 0.1644,
+            "cpu_cores_max": 0.1644,
+            "cpu_pct_of_limit_max": 4.11,
+            "mem_gib_avg": 3.187,
+            "mem_gib_p95": 3.187,
+            "mem_gib_max": 3.187,
+            "mem_pct_of_limit_max": 26.56,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1644,
+                "mem_gib_max": 3.187
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1644,
+                "mem_gib_max": 3.187
+              }
+            }
+          }
+        }
+      },
+      "k_50": {
+        "en": {
+          "k": 50,
+          "stratum": "en",
+          "hit_rate": 0.75,
+          "avg_hits_returned": 32.02,
+          "latency": {
+            "count": 200,
+            "mean_ms": 6.803,
+            "p50_ms": 1.857,
+            "p95_ms": 25.747,
+            "p99_ms": 68.769,
+            "max_ms": 282.268,
+            "qps": 146.97
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 2.02,
+            "cpu_cores_avg": 0.3982,
+            "cpu_cores_p95": 0.3982,
+            "cpu_cores_max": 0.3982,
+            "cpu_pct_of_limit_max": 9.96,
+            "mem_gib_avg": 3.187,
+            "mem_gib_p95": 3.187,
+            "mem_gib_max": 3.187,
+            "mem_pct_of_limit_max": 26.56,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.3982,
+                "mem_gib_max": 3.187
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.3982,
+                "mem_gib_max": 3.187
+              }
+            }
+          }
+        },
+        "zh": {
+          "k": 50,
+          "stratum": "zh",
+          "hit_rate": 0.23,
+          "avg_hits_returned": 10.24,
+          "latency": {
+            "count": 200,
+            "mean_ms": 1.176,
+            "p50_ms": 0.907,
+            "p95_ms": 2.03,
+            "p99_ms": 4.865,
+            "max_ms": 10.76,
+            "qps": 849.84
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 2.021,
+            "cpu_cores_avg": 0.0931,
+            "cpu_cores_p95": 0.0931,
+            "cpu_cores_max": 0.0931,
+            "cpu_pct_of_limit_max": 2.33,
+            "mem_gib_avg": 3.187,
+            "mem_gib_p95": 3.187,
+            "mem_gib_max": 3.187,
+            "mem_pct_of_limit_max": 26.56,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.0931,
+                "mem_gib_max": 3.187
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.0931,
+                "mem_gib_max": 3.187
+              }
+            }
+          }
+        },
+        "mixed": {
+          "k": 50,
+          "stratum": "mixed",
+          "hit_rate": 0.035,
+          "avg_hits_returned": 1.02,
+          "latency": {
+            "count": 200,
+            "mean_ms": 1.517,
+            "p50_ms": 1.384,
+            "p95_ms": 2.334,
+            "p99_ms": 3.339,
+            "max_ms": 6.831,
+            "qps": 658.96
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 2.024,
+            "cpu_cores_avg": 0.0573,
+            "cpu_cores_p95": 0.0573,
+            "cpu_cores_max": 0.0573,
+            "cpu_pct_of_limit_max": 1.43,
+            "mem_gib_avg": 3.187,
+            "mem_gib_p95": 3.187,
+            "mem_gib_max": 3.187,
+            "mem_pct_of_limit_max": 26.56,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.0573,
+                "mem_gib_max": 3.187
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.0573,
+                "mem_gib_max": 3.187
+              }
+            }
+          }
+        }
+      }
+    },
+    "b3": {
+      "ann_filtered": {
+        "filter_50": {
+          "filter": {
+            "status": "active"
+          },
+          "k": 10,
+          "effort": 80,
+          "recall_at_k": 0.9565,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 2.269,
+            "p50_ms": 2.018,
+            "p95_ms": 3.277,
+            "p99_ms": 4.687,
+            "max_ms": 14.429,
+            "qps": 439.6
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 2.002,
+            "cpu_cores_avg": 0.1083,
+            "cpu_cores_p95": 0.1083,
+            "cpu_cores_max": 0.1083,
+            "cpu_pct_of_limit_max": 2.71,
+            "mem_gib_avg": 3.188,
+            "mem_gib_p95": 3.188,
+            "mem_gib_max": 3.188,
+            "mem_pct_of_limit_max": 26.57,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1083,
+                "mem_gib_max": 3.188
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1083,
+                "mem_gib_max": 3.188
+              }
+            }
+          }
+        },
+        "filter_10": {
+          "filter": {
+            "category_in": [
+              "cat_11",
+              "cat_09"
+            ]
+          },
+          "k": 10,
+          "effort": 80,
+          "recall_at_k": 0.9505,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 4.158,
+            "p50_ms": 3.911,
+            "p95_ms": 7.541,
+            "p99_ms": 10.635,
+            "max_ms": 12.824,
+            "qps": 240.19
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 2.012,
+            "cpu_cores_avg": 0.1008,
+            "cpu_cores_p95": 0.1008,
+            "cpu_cores_max": 0.1008,
+            "cpu_pct_of_limit_max": 2.52,
+            "mem_gib_avg": 3.189,
+            "mem_gib_p95": 3.189,
+            "mem_gib_max": 3.189,
+            "mem_pct_of_limit_max": 26.57,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1008,
+                "mem_gib_max": 3.189
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1008,
+                "mem_gib_max": 3.189
+              }
+            }
+          }
+        },
+        "filter_1": {
+          "filter": {
+            "tenant_id": "tenant_0013"
+          },
+          "k": 10,
+          "effort": 80,
+          "recall_at_k": 0.9965,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 84.845,
+            "p50_ms": 71.268,
+            "p95_ms": 89.15,
+            "p99_ms": 157.62,
+            "max_ms": 2317.593,
+            "qps": 11.78
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 8,
+            "duration_sec": 16.972,
+            "cpu_cores_avg": 1.0252,
+            "cpu_cores_p95": 1.0492,
+            "cpu_cores_max": 1.0513,
+            "cpu_pct_of_limit_max": 26.28,
+            "mem_gib_avg": 3.184,
+            "mem_gib_p95": 3.189,
+            "mem_gib_max": 3.189,
+            "mem_pct_of_limit_max": 26.57,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 1.0513,
+                "mem_gib_max": 3.189
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 1.0513,
+                "mem_gib_max": 3.189
+              }
+            }
+          }
+        },
+        "filter_0_1": {
+          "filter": {
+            "tenant_id": "tenant_0013",
+            "category": "cat_08"
+          },
+          "k": 10,
+          "effort": 80,
+          "recall_at_k": 1.0,
+          "underfill_rate": 0.0,
+          "latency": {
+            "count": 200,
+            "mean_ms": 4.222,
+            "p50_ms": 3.946,
+            "p95_ms": 5.233,
+            "p99_ms": 7.064,
+            "max_ms": 22.046,
+            "qps": 236.5
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 2.028,
+            "cpu_cores_avg": 0.1054,
+            "cpu_cores_p95": 0.1054,
+            "cpu_cores_max": 0.1054,
+            "cpu_pct_of_limit_max": 2.63,
+            "mem_gib_avg": 3.181,
+            "mem_gib_p95": 3.181,
+            "mem_gib_max": 3.181,
+            "mem_pct_of_limit_max": 26.51,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1054,
+                "mem_gib_max": 3.181
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1054,
+                "mem_gib_max": 3.181
+              }
+            }
+          }
+        }
+      },
+      "fts_filtered": {
+        "filter_50": {
+          "filter": {
+            "status": "active"
+          },
+          "k": 10,
+          "hit_rate": 0.39,
+          "latency": {
+            "count": 200,
+            "mean_ms": 4.647,
+            "p50_ms": 1.504,
+            "p95_ms": 9.082,
+            "p99_ms": 40.092,
+            "max_ms": 329.361,
+            "qps": 215.15
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 2.006,
+            "cpu_cores_avg": 0.1469,
+            "cpu_cores_p95": 0.1469,
+            "cpu_cores_max": 0.1469,
+            "cpu_pct_of_limit_max": 3.67,
+            "mem_gib_avg": 3.189,
+            "mem_gib_p95": 3.189,
+            "mem_gib_max": 3.189,
+            "mem_pct_of_limit_max": 26.57,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1469,
+                "mem_gib_max": 3.189
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1469,
+                "mem_gib_max": 3.189
+              }
+            }
+          }
+        },
+        "filter_10": {
+          "filter": {
+            "category_in": [
+              "cat_11",
+              "cat_09"
+            ]
+          },
+          "k": 10,
+          "hit_rate": 0.365,
+          "latency": {
+            "count": 200,
+            "mean_ms": 2.953,
+            "p50_ms": 1.475,
+            "p95_ms": 7.963,
+            "p99_ms": 19.588,
+            "max_ms": 93.313,
+            "qps": 338.58
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 2.027,
+            "cpu_cores_avg": 0.1262,
+            "cpu_cores_p95": 0.1262,
+            "cpu_cores_max": 0.1262,
+            "cpu_pct_of_limit_max": 3.15,
+            "mem_gib_avg": 3.189,
+            "mem_gib_p95": 3.189,
+            "mem_gib_max": 3.189,
+            "mem_pct_of_limit_max": 26.57,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1262,
+                "mem_gib_max": 3.189
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1262,
+                "mem_gib_max": 3.189
+              }
+            }
+          }
+        },
+        "filter_1": {
+          "filter": {
+            "tenant_id": "tenant_0013"
+          },
+          "k": 10,
+          "hit_rate": 0.285,
+          "latency": {
+            "count": 200,
+            "mean_ms": 2.228,
+            "p50_ms": 1.668,
+            "p95_ms": 3.82,
+            "p99_ms": 8.635,
+            "max_ms": 30.815,
+            "qps": 448.57
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 1.43,
+            "cpu_cores_avg": 0.1321,
+            "cpu_cores_p95": 0.1321,
+            "cpu_cores_max": 0.1321,
+            "cpu_pct_of_limit_max": 3.3,
+            "mem_gib_avg": 3.181,
+            "mem_gib_p95": 3.181,
+            "mem_gib_max": 3.181,
+            "mem_pct_of_limit_max": 26.51,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1321,
+                "mem_gib_max": 3.181
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1321,
+                "mem_gib_max": 3.181
+              }
+            }
+          }
+        },
+        "filter_0_1": {
+          "filter": {
+            "tenant_id": "tenant_0013",
+            "category": "cat_08"
+          },
+          "k": 10,
+          "hit_rate": 0.105,
+          "latency": {
+            "count": 200,
+            "mean_ms": 1.523,
+            "p50_ms": 1.291,
+            "p95_ms": 2.253,
+            "p99_ms": 4.67,
+            "max_ms": 17.119,
+            "qps": 656.19
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 1,
+            "duration_sec": 2.028,
+            "cpu_cores_avg": 0.1125,
+            "cpu_cores_p95": 0.1125,
+            "cpu_cores_max": 0.1125,
+            "cpu_pct_of_limit_max": 2.81,
+            "mem_gib_avg": 3.181,
+            "mem_gib_p95": 3.181,
+            "mem_gib_max": 3.181,
+            "mem_pct_of_limit_max": 26.51,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1125,
+                "mem_gib_max": 3.181
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1125,
+                "mem_gib_max": 3.181
+              }
+            }
+          }
+        }
+      }
+    },
+    "b4": {
+      "ann_concurrency": {
+        "c_1": {
+          "concurrency": 1,
+          "duration_sec": 8.004,
+          "latency": {
+            "count": 4693,
+            "mean_ms": 1.705,
+            "p50_ms": 1.593,
+            "p95_ms": 2.339,
+            "p99_ms": 3.086,
+            "max_ms": 12.888,
+            "qps": 586.35,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 1.0,
+              "under_100ms": 1.0,
+              "under_200ms": 1.0
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.1,
+            "cpu_cores_avg": 0.5786,
+            "cpu_cores_p95": 0.605,
+            "cpu_cores_max": 0.6083,
+            "cpu_pct_of_limit_max": 15.21,
+            "mem_gib_avg": 3.181,
+            "mem_gib_p95": 3.181,
+            "mem_gib_max": 3.181,
+            "mem_pct_of_limit_max": 26.51,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.6083,
+                "mem_gib_max": 3.181
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.6083,
+                "mem_gib_max": 3.181
+              }
+            }
+          }
+        },
+        "c_4": {
+          "concurrency": 4,
+          "duration_sec": 8.019,
+          "latency": {
+            "count": 8962,
+            "mean_ms": 3.576,
+            "p50_ms": 3.425,
+            "p95_ms": 5.579,
+            "p99_ms": 6.852,
+            "max_ms": 19.507,
+            "qps": 1117.53,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 1.0,
+              "under_100ms": 1.0,
+              "under_200ms": 1.0
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.157,
+            "cpu_cores_avg": 1.1751,
+            "cpu_cores_p95": 1.2229,
+            "cpu_cores_max": 1.223,
+            "cpu_pct_of_limit_max": 30.57,
+            "mem_gib_avg": 3.1845,
+            "mem_gib_p95": 3.185,
+            "mem_gib_max": 3.185,
+            "mem_pct_of_limit_max": 26.54,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 1.223,
+                "mem_gib_max": 3.185
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 1.223,
+                "mem_gib_max": 3.185
+              }
+            }
+          }
+        },
+        "c_8": {
+          "concurrency": 8,
+          "duration_sec": 8.027,
+          "latency": {
+            "count": 14668,
+            "mean_ms": 4.371,
+            "p50_ms": 4.199,
+            "p95_ms": 6.569,
+            "p99_ms": 8.008,
+            "max_ms": 11.609,
+            "qps": 1827.3,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 1.0,
+              "under_100ms": 1.0,
+              "under_200ms": 1.0
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.119,
+            "cpu_cores_avg": 2.0483,
+            "cpu_cores_p95": 2.1311,
+            "cpu_cores_max": 2.1325,
+            "cpu_pct_of_limit_max": 53.31,
+            "mem_gib_avg": 3.1957,
+            "mem_gib_p95": 3.196,
+            "mem_gib_max": 3.196,
+            "mem_pct_of_limit_max": 26.63,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 2.1325,
+                "mem_gib_max": 3.196
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 2.1325,
+                "mem_gib_max": 3.196
+              }
+            }
+          }
+        },
+        "c_16": {
+          "concurrency": 16,
+          "duration_sec": 8.028,
+          "latency": {
+            "count": 13866,
+            "mean_ms": 9.253,
+            "p50_ms": 9.101,
+            "p95_ms": 13.072,
+            "p99_ms": 15.088,
+            "max_ms": 25.685,
+            "qps": 1727.13,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 1.0,
+              "under_100ms": 1.0,
+              "under_200ms": 1.0
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.184,
+            "cpu_cores_avg": 2.1122,
+            "cpu_cores_p95": 2.2552,
+            "cpu_cores_max": 2.2702,
+            "cpu_pct_of_limit_max": 56.76,
+            "mem_gib_avg": 3.2097,
+            "mem_gib_p95": 3.21,
+            "mem_gib_max": 3.21,
+            "mem_pct_of_limit_max": 26.75,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 2.2702,
+                "mem_gib_max": 3.21
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 2.2702,
+                "mem_gib_max": 3.21
+              }
+            }
+          }
+        },
+        "c_32": {
+          "concurrency": 32,
+          "duration_sec": 8.044,
+          "latency": {
+            "count": 13486,
+            "mean_ms": 19.042,
+            "p50_ms": 18.571,
+            "p95_ms": 27.781,
+            "p99_ms": 32.268,
+            "max_ms": 65.073,
+            "qps": 1676.63,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.9987,
+              "under_100ms": 1.0,
+              "under_200ms": 1.0
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.182,
+            "cpu_cores_avg": 2.1046,
+            "cpu_cores_p95": 2.2095,
+            "cpu_cores_max": 2.211,
+            "cpu_pct_of_limit_max": 55.27,
+            "mem_gib_avg": 3.243,
+            "mem_gib_p95": 3.243,
+            "mem_gib_max": 3.243,
+            "mem_pct_of_limit_max": 27.02,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 2.211,
+                "mem_gib_max": 3.243
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 2.211,
+                "mem_gib_max": 3.243
+              }
+            }
+          }
+        }
+      },
+      "fts_concurrency": {
+        "c_1": {
+          "concurrency": 1,
+          "duration_sec": 8.004,
+          "latency": {
+            "count": 5749,
+            "mean_ms": 1.392,
+            "p50_ms": 1.339,
+            "p95_ms": 1.8,
+            "p99_ms": 3.111,
+            "max_ms": 16.139,
+            "qps": 718.24,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 1.0,
+              "under_100ms": 1.0,
+              "under_200ms": 1.0
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.125,
+            "cpu_cores_avg": 0.7445,
+            "cpu_cores_p95": 0.7948,
+            "cpu_cores_max": 0.7999,
+            "cpu_pct_of_limit_max": 20.0,
+            "mem_gib_avg": 3.181,
+            "mem_gib_p95": 3.181,
+            "mem_gib_max": 3.181,
+            "mem_pct_of_limit_max": 26.51,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.7999,
+                "mem_gib_max": 3.181
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.7999,
+                "mem_gib_max": 3.181
+              }
+            }
+          }
+        },
+        "c_4": {
+          "concurrency": 4,
+          "duration_sec": 8.01,
+          "latency": {
+            "count": 13101,
+            "mean_ms": 2.443,
+            "p50_ms": 2.286,
+            "p95_ms": 4.131,
+            "p99_ms": 5.4,
+            "max_ms": 14.659,
+            "qps": 1635.67,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 1.0,
+              "under_100ms": 1.0,
+              "under_200ms": 1.0
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.105,
+            "cpu_cores_avg": 1.8222,
+            "cpu_cores_p95": 1.8712,
+            "cpu_cores_max": 1.8721,
+            "cpu_pct_of_limit_max": 46.8,
+            "mem_gib_avg": 3.188,
+            "mem_gib_p95": 3.188,
+            "mem_gib_max": 3.188,
+            "mem_pct_of_limit_max": 26.57,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 1.8721,
+                "mem_gib_max": 3.188
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 1.8721,
+                "mem_gib_max": 3.188
+              }
+            }
+          }
+        },
+        "c_8": {
+          "concurrency": 8,
+          "duration_sec": 8.011,
+          "latency": {
+            "count": 25053,
+            "mean_ms": 2.556,
+            "p50_ms": 2.408,
+            "p95_ms": 4.097,
+            "p99_ms": 5.463,
+            "max_ms": 15.275,
+            "qps": 3127.23,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 1.0,
+              "under_100ms": 1.0,
+              "under_200ms": 1.0
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.113,
+            "cpu_cores_avg": 3.5332,
+            "cpu_cores_p95": 3.658,
+            "cpu_cores_max": 3.662,
+            "cpu_pct_of_limit_max": 91.55,
+            "mem_gib_avg": 3.197,
+            "mem_gib_p95": 3.197,
+            "mem_gib_max": 3.197,
+            "mem_pct_of_limit_max": 26.64,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 3.662,
+                "mem_gib_max": 3.197
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 3.662,
+                "mem_gib_max": 3.197
+              }
+            }
+          }
+        },
+        "c_16": {
+          "concurrency": 16,
+          "duration_sec": 8.02,
+          "latency": {
+            "count": 24271,
+            "mean_ms": 5.28,
+            "p50_ms": 3.571,
+            "p95_ms": 21.633,
+            "p99_ms": 41.597,
+            "max_ms": 53.083,
+            "qps": 3026.28,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.9995,
+              "under_100ms": 1.0,
+              "under_200ms": 1.0
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.169,
+            "cpu_cores_avg": 3.8438,
+            "cpu_cores_p95": 3.9946,
+            "cpu_cores_max": 3.9974,
+            "cpu_pct_of_limit_max": 99.94,
+            "mem_gib_avg": 3.2125,
+            "mem_gib_p95": 3.213,
+            "mem_gib_max": 3.213,
+            "mem_pct_of_limit_max": 26.77,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 3.9974,
+                "mem_gib_max": 3.213
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 3.9974,
+                "mem_gib_max": 3.213
+              }
+            }
+          }
+        },
+        "c_32": {
+          "concurrency": 32,
+          "duration_sec": 8.029,
+          "latency": {
+            "count": 21961,
+            "mean_ms": 11.682,
+            "p50_ms": 6.968,
+            "p95_ms": 51.375,
+            "p99_ms": 61.019,
+            "max_ms": 84.957,
+            "qps": 2735.31,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.9429,
+              "under_100ms": 1.0,
+              "under_200ms": 1.0
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.131,
+            "cpu_cores_avg": 3.8972,
+            "cpu_cores_p95": 4.0323,
+            "cpu_cores_max": 4.0329,
+            "cpu_pct_of_limit_max": 100.82,
+            "mem_gib_avg": 3.2492,
+            "mem_gib_p95": 3.2498,
+            "mem_gib_max": 3.25,
+            "mem_pct_of_limit_max": 27.08,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 4.0329,
+                "mem_gib_max": 3.25
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 4.0329,
+                "mem_gib_max": 3.25
+              }
+            }
+          }
+        }
+      },
+      "ann_filtered_concurrency": {
+        "c_1": {
+          "concurrency": 1,
+          "duration_sec": 8.019,
+          "latency": {
+            "count": 112,
+            "mean_ms": 71.594,
+            "p50_ms": 70.896,
+            "p95_ms": 75.197,
+            "p99_ms": 76.328,
+            "max_ms": 80.015,
+            "qps": 13.97,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.0,
+              "under_100ms": 1.0,
+              "under_200ms": 1.0
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.176,
+            "cpu_cores_avg": 0.9468,
+            "cpu_cores_p95": 0.9836,
+            "cpu_cores_max": 0.9838,
+            "cpu_pct_of_limit_max": 24.59,
+            "mem_gib_avg": 3.181,
+            "mem_gib_p95": 3.181,
+            "mem_gib_max": 3.181,
+            "mem_pct_of_limit_max": 26.51,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.9838,
+                "mem_gib_max": 3.181
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.9838,
+                "mem_gib_max": 3.181
+              }
+            }
+          }
+        },
+        "c_4": {
+          "concurrency": 4,
+          "duration_sec": 8.017,
+          "latency": {
+            "count": 375,
+            "mean_ms": 85.489,
+            "p50_ms": 86.615,
+            "p95_ms": 92.592,
+            "p99_ms": 95.1,
+            "max_ms": 185.957,
+            "qps": 46.78,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.0267,
+              "under_100ms": 0.992,
+              "under_200ms": 1.0
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.172,
+            "cpu_cores_avg": 3.6397,
+            "cpu_cores_p95": 3.8436,
+            "cpu_cores_max": 3.8598,
+            "cpu_pct_of_limit_max": 96.5,
+            "mem_gib_avg": 3.1883,
+            "mem_gib_p95": 3.1888,
+            "mem_gib_max": 3.189,
+            "mem_pct_of_limit_max": 26.57,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 3.8598,
+                "mem_gib_max": 3.189
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 3.8598,
+                "mem_gib_max": 3.189
+              }
+            }
+          }
+        },
+        "c_8": {
+          "concurrency": 8,
+          "duration_sec": 8.052,
+          "latency": {
+            "count": 387,
+            "mean_ms": 165.942,
+            "p50_ms": 181.135,
+            "p95_ms": 203.404,
+            "p99_ms": 230.709,
+            "max_ms": 361.094,
+            "qps": 48.07,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.0413,
+              "under_100ms": 0.0646,
+              "under_200ms": 0.9225
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.172,
+            "cpu_cores_avg": 3.88,
+            "cpu_cores_p95": 4.024,
+            "cpu_cores_max": 4.0281,
+            "cpu_pct_of_limit_max": 100.7,
+            "mem_gib_avg": 3.197,
+            "mem_gib_p95": 3.197,
+            "mem_gib_max": 3.197,
+            "mem_pct_of_limit_max": 26.64,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 4.0281,
+                "mem_gib_max": 3.197
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 4.0281,
+                "mem_gib_max": 3.197
+              }
+            }
+          }
+        },
+        "c_16": {
+          "concurrency": 16,
+          "duration_sec": 8.199,
+          "latency": {
+            "count": 388,
+            "mean_ms": 334.724,
+            "p50_ms": 359.071,
+            "p95_ms": 512.565,
+            "p99_ms": 605.303,
+            "max_ms": 1084.301,
+            "qps": 47.32,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.0361,
+              "under_100ms": 0.0747,
+              "under_200ms": 0.1237
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.2,
+            "cpu_cores_avg": 3.9371,
+            "cpu_cores_p95": 3.9874,
+            "cpu_cores_max": 3.9931,
+            "cpu_pct_of_limit_max": 99.83,
+            "mem_gib_avg": 3.213,
+            "mem_gib_p95": 3.2147,
+            "mem_gib_max": 3.215,
+            "mem_pct_of_limit_max": 26.79,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 3.9931,
+                "mem_gib_max": 3.215
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 3.9931,
+                "mem_gib_max": 3.215
+              }
+            }
+          }
+        },
+        "c_32": {
+          "concurrency": 32,
+          "duration_sec": 8.377,
+          "latency": {
+            "count": 433,
+            "mean_ms": 609.51,
+            "p50_ms": 599.955,
+            "p95_ms": 1233.074,
+            "p99_ms": 1905.3,
+            "max_ms": 2503.36,
+            "qps": 51.69,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.0254,
+              "under_100ms": 0.0739,
+              "under_200ms": 0.1524
+            }
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.381,
+            "cpu_cores_avg": 3.9643,
+            "cpu_cores_p95": 3.9758,
+            "cpu_cores_max": 3.9762,
+            "cpu_pct_of_limit_max": 99.41,
+            "mem_gib_avg": 3.253,
+            "mem_gib_p95": 3.2538,
+            "mem_gib_max": 3.254,
+            "mem_pct_of_limit_max": 27.12,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 3.9762,
+                "mem_gib_max": 3.254
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 3.9762,
+                "mem_gib_max": 3.254
+              }
+            }
+          }
+        }
+      },
+      "open_loop_ann": {
+        "qps_20": {
+          "target_qps": 20,
+          "scheduled_requests": 160,
+          "dropped_overload_count": 0,
+          "duration_sec": 7.975,
+          "achieved_qps": 20.06,
+          "e2e_latency": {
+            "count": 160,
+            "mean_ms": 22.241,
+            "p50_ms": 22.326,
+            "p95_ms": 31.313,
+            "p99_ms": 45.892,
+            "max_ms": 104.163,
+            "qps": 20.06,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.9875,
+              "under_100ms": 0.9938,
+              "under_200ms": 1.0
+            }
+          },
+          "service_latency": {
+            "count": 160,
+            "mean_ms": 13.972,
+            "p50_ms": 13.924,
+            "p95_ms": 22.242,
+            "p99_ms": 35.495,
+            "max_ms": 92.641,
+            "qps": 20.06
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.149,
+            "cpu_cores_avg": 0.1667,
+            "cpu_cores_p95": 0.1907,
+            "cpu_cores_max": 0.1932,
+            "cpu_pct_of_limit_max": 4.83,
+            "mem_gib_avg": 3.2512,
+            "mem_gib_p95": 3.2518,
+            "mem_gib_max": 3.252,
+            "mem_pct_of_limit_max": 27.1,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1932,
+                "mem_gib_max": 3.252
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.1932,
+                "mem_gib_max": 3.252
+              }
+            }
+          }
+        },
+        "qps_50": {
+          "target_qps": 50,
+          "scheduled_requests": 400,
+          "dropped_overload_count": 0,
+          "duration_sec": 8.0,
+          "achieved_qps": 50.0,
+          "e2e_latency": {
+            "count": 400,
+            "mean_ms": 12.26,
+            "p50_ms": 11.784,
+            "p95_ms": 20.522,
+            "p99_ms": 23.934,
+            "max_ms": 29.088,
+            "qps": 50.0,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 1.0,
+              "under_100ms": 1.0,
+              "under_200ms": 1.0
+            }
+          },
+          "service_latency": {
+            "count": 400,
+            "mean_ms": 7.196,
+            "p50_ms": 6.307,
+            "p95_ms": 12.579,
+            "p99_ms": 16.584,
+            "max_ms": 19.055,
+            "qps": 50.0
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.262,
+            "cpu_cores_avg": 0.2108,
+            "cpu_cores_p95": 0.2286,
+            "cpu_cores_max": 0.2292,
+            "cpu_pct_of_limit_max": 5.73,
+            "mem_gib_avg": 3.251,
+            "mem_gib_p95": 3.251,
+            "mem_gib_max": 3.251,
+            "mem_pct_of_limit_max": 27.09,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.2292,
+                "mem_gib_max": 3.251
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.2292,
+                "mem_gib_max": 3.251
+              }
+            }
+          }
+        },
+        "qps_100": {
+          "target_qps": 100,
+          "scheduled_requests": 800,
+          "dropped_overload_count": 0,
+          "duration_sec": 7.996,
+          "achieved_qps": 100.04,
+          "e2e_latency": {
+            "count": 800,
+            "mean_ms": 7.706,
+            "p50_ms": 7.709,
+            "p95_ms": 10.95,
+            "p99_ms": 15.008,
+            "max_ms": 32.891,
+            "qps": 100.04,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 1.0,
+              "under_100ms": 1.0,
+              "under_200ms": 1.0
+            }
+          },
+          "service_latency": {
+            "count": 800,
+            "mean_ms": 5.035,
+            "p50_ms": 4.828,
+            "p95_ms": 8.046,
+            "p99_ms": 11.107,
+            "max_ms": 29.536,
+            "qps": 100.04
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.191,
+            "cpu_cores_avg": 0.3207,
+            "cpu_cores_p95": 0.3648,
+            "cpu_cores_max": 0.3721,
+            "cpu_pct_of_limit_max": 9.3,
+            "mem_gib_avg": 3.252,
+            "mem_gib_p95": 3.252,
+            "mem_gib_max": 3.252,
+            "mem_pct_of_limit_max": 27.1,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.3721,
+                "mem_gib_max": 3.252
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.3721,
+                "mem_gib_max": 3.252
+              }
+            }
+          }
+        },
+        "qps_200": {
+          "target_qps": 200,
+          "scheduled_requests": 1600,
+          "dropped_overload_count": 0,
+          "duration_sec": 8.0,
+          "achieved_qps": 200.01,
+          "e2e_latency": {
+            "count": 1600,
+            "mean_ms": 4.849,
+            "p50_ms": 4.352,
+            "p95_ms": 6.919,
+            "p99_ms": 12.86,
+            "max_ms": 64.708,
+            "qps": 200.01,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "sla_pass_rate": {
+              "under_50ms": 0.9969,
+              "under_100ms": 1.0,
+              "under_200ms": 1.0
+            }
+          },
+          "service_latency": {
+            "count": 1600,
+            "mean_ms": 3.225,
+            "p50_ms": 3.085,
+            "p95_ms": 4.956,
+            "p99_ms": 7.469,
+            "max_ms": 62.742,
+            "qps": 200.01
+          },
+          "resources": {
+            "monitor_mode": "docker",
+            "shard_count_configured": 1,
+            "shard_count_observed": 1,
+            "samples": 4,
+            "duration_sec": 8.173,
+            "cpu_cores_avg": 0.3538,
+            "cpu_cores_p95": 0.3951,
+            "cpu_cores_max": 0.402,
+            "cpu_pct_of_limit_max": 10.05,
+            "mem_gib_avg": 3.252,
+            "mem_gib_p95": 3.252,
+            "mem_gib_max": 3.252,
+            "mem_pct_of_limit_max": 27.1,
+            "shard_cpu_skew_max_over_mean": null,
+            "shard_mem_skew_max_over_mean": null,
+            "per_shard_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.402,
+                "mem_gib_max": 3.252
+              }
+            },
+            "per_container_peak": {
+              "vec-eval-postgres": {
+                "cpu_cores_max": 0.402,
+                "mem_gib_max": 3.252
+              }
+            }
+          }
+        }
+      },
+      "mixed_workload": {
+        "concurrency": 8,
+        "target_write_rate_dps": 50,
+        "actual_docs_written": 730,
+        "duration_sec": 15.026,
+        "ann_latency": {
+          "count": 15189,
+          "mean_ms": 3.953,
+          "p50_ms": 3.752,
+          "p95_ms": 6.22,
+          "p99_ms": 7.683,
+          "max_ms": 39.29,
+          "qps": 1010.86,
+          "error_count": 0,
+          "error_rate": 0.0,
+          "sla_pass_rate": {
+            "under_50ms": 1.0,
+            "under_100ms": 1.0,
+            "under_200ms": 1.0
+          }
+        },
+        "fts_latency": {
+          "count": 17881,
+          "mean_ms": 3.357,
+          "p50_ms": 3.112,
+          "p95_ms": 5.59,
+          "p99_ms": 8.335,
+          "max_ms": 37.735,
+          "qps": 1190.02,
+          "error_count": 0,
+          "error_rate": 0.0,
+          "sla_pass_rate": {
+            "under_50ms": 1.0,
+            "under_100ms": 1.0,
+            "under_200ms": 1.0
+          }
+        },
+        "resources": {
+          "monitor_mode": "docker",
+          "shard_count_configured": 1,
+          "shard_count_observed": 1,
+          "samples": 7,
+          "duration_sec": 15.134,
+          "cpu_cores_avg": 3.6517,
+          "cpu_cores_p95": 3.7934,
+          "cpu_cores_max": 3.7963,
+          "cpu_pct_of_limit_max": 94.91,
+          "mem_gib_avg": 3.2804,
+          "mem_gib_p95": 3.2897,
+          "mem_gib_max": 3.29,
+          "mem_pct_of_limit_max": 27.42,
+          "shard_cpu_skew_max_over_mean": null,
+          "shard_mem_skew_max_over_mean": null,
+          "per_shard_peak": {
+            "vec-eval-postgres": {
+              "cpu_cores_max": 3.7963,
+              "mem_gib_max": 3.29
+            }
+          },
+          "per_container_peak": {
+            "vec-eval-postgres": {
+              "cpu_cores_max": 3.7963,
+              "mem_gib_max": 3.29
+            }
+          }
+        }
+      }
+    }
+  }
+}

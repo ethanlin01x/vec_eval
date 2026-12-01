@@ -136,7 +136,14 @@ class ElasticsearchAdapter(VectorDBAdapter):
         if not docs:
             return
         actions = [self._to_action(d) for d in docs]
-        helpers.bulk(self.client, actions, chunk_size=len(actions), raise_on_error=True)
+        if len(actions) >= 500:
+            for ok, info in helpers.parallel_bulk(
+                self.client, actions, thread_count=4, chunk_size=250, raise_on_error=True
+            ):
+                if not ok:
+                    raise RuntimeError(f"Elasticsearch bulk error: {info}")
+        else:
+            helpers.bulk(self.client, actions, chunk_size=len(actions), raise_on_error=True)
 
     def create_indexes(self, quantization: str = "fp32") -> dict[str, float]:
         """Restore refresh_interval and force a refresh/flush so segments are searchable."""

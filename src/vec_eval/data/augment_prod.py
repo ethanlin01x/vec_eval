@@ -167,17 +167,29 @@ def run_prod_augmentation(
     )
 
     if not csv_path.exists():
-        raise FileNotFoundError(f"Production CSV not found: {csv_path}")
+        raise FileNotFoundError(f"Input dataset not found: {csv_path}")
 
-    df = pd.read_csv(csv_path)
-    for col in (content_col, emb_col):
-        if col not in df.columns:
-            raise KeyError(f"Column '{col}' missing in CSV. Found: {list(df.columns)}")
-
-    base_texts = [str(x) if pd.notna(x) else "" for x in df[content_col].tolist()]
-    base_vecs = l2_normalize(
-        np.vstack([parse_embedding_cell(v, dims) for v in df[emb_col].tolist()])
-    )
+    if csv_path.suffix.lower() == ".parquet":
+        tbl_in = pq.read_table(csv_path)
+        cols = set(tbl_in.column_names)
+        t_col = content_col if content_col in cols else "text"
+        e_col = emb_col if emb_col in cols else "embedding"
+        base_texts = [str(x) if x is not None else "" for x in tbl_in[t_col].to_pylist()]
+        emb_col_arr = tbl_in[e_col].combine_chunks()
+        base_vecs = l2_normalize(
+            emb_col_arr.values.to_numpy(zero_copy_only=False)
+            .reshape(-1, dims)
+            .astype(np.float32, copy=False)
+        )
+    else:
+        df = pd.read_csv(csv_path)
+        for col in (content_col, emb_col):
+            if col not in df.columns:
+                raise KeyError(f"Column '{col}' missing in CSV. Found: {list(df.columns)}")
+        base_texts = [str(x) if pd.notna(x) else "" for x in df[content_col].tolist()]
+        base_vecs = l2_normalize(
+            np.vstack([parse_embedding_cell(v, dims) for v in df[emb_col].tolist()])
+        )
     n_base = len(base_texts)
 
     rng = np.random.default_rng(seed)

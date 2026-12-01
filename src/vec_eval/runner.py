@@ -92,6 +92,11 @@ def run_benchmark(
         "phases": {},
     }
 
+    out_json = run_dir / "summary.json"
+
+    def _checkpoint() -> None:
+        out_json.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+
     try:
         ing = cfg.workloads.ingestion
         ret = cfg.workloads.retrieval
@@ -108,6 +113,7 @@ def run_benchmark(
                 quantization=quant,
                 monitor=monitor,
             )
+            _checkpoint()
 
         if "a2" in phases:
             log(f"Running A2 Incremental Upsert/Delete on {db}...")
@@ -118,6 +124,7 @@ def run_benchmark(
                 batch_sizes=ing.incremental_batch_sizes,
                 monitor=monitor,
             )
+            _checkpoint()
 
         if "a3" in phases:
             log(f"Running A3 Time-to-Visibility (Freshness) on {db}...")
@@ -130,6 +137,7 @@ def run_benchmark(
                 timeout_sec=ing.freshness_timeout_sec,
                 monitor=monitor,
             )
+            _checkpoint()
 
         q_bundle: dict[str, Any] | None = None
         if phases.intersection({"a4", "b1", "b2", "b3", "b4", "s3", "s5"}):
@@ -152,6 +160,7 @@ def run_benchmark(
                 warmup_queries=ret.warmup_queries,
                 monitor=monitor,
             )
+            _checkpoint()
 
         if "b2" in phases and q_bundle is not None:
             log(f"Running B2 Pure FTS/BM25 (En/Zh/Mixed) on {db}...")
@@ -162,6 +171,7 @@ def run_benchmark(
                 warmup_queries=ret.warmup_queries,
                 monitor=monitor,
             )
+            _checkpoint()
 
         if "b3" in phases and q_bundle is not None:
             log(f"Running B3 Metadata Filtered Search on {db}...")
@@ -172,6 +182,7 @@ def run_benchmark(
                 k=10,
                 monitor=monitor,
             )
+            _checkpoint()
 
         if "b4" in phases and q_bundle is not None:
             log(f"Running B4 Concurrent Requests (Closed-Loop + Open-Loop + Mixed) on {db}...")
@@ -191,6 +202,7 @@ def run_benchmark(
                 open_loop_duration_sec=ret.open_loop_duration_sec,
                 open_loop_max_workers=ret.open_loop_max_workers,
             )
+            _checkpoint()
 
         if "s3" in phases and q_bundle is not None:
             log(f"Running S3 Hot-Tenant Burst & Shard Skew on {db}...")
@@ -203,6 +215,7 @@ def run_benchmark(
                 total_queries=sh.s3_total_queries,
                 monitor=monitor,
             )
+            _checkpoint()
 
         if "s5" in phases and q_bundle is not None:
             log(f"Running S5 Cross-Shard Recall & BM25 Drift on {db}...")
@@ -213,6 +226,7 @@ def run_benchmark(
                 multipliers=sh.s5_k_multipliers,
                 monitor=monitor,
             )
+            _checkpoint()
 
         # Run A4 last if requested because it intentionally mutates/deletes part of the corpus
         if "a4" in phases and q_bundle is not None:
@@ -226,9 +240,9 @@ def run_benchmark(
                 churn_ratio=ing.churn_ratio,
                 monitor=monitor,
             )
+            _checkpoint()
     finally:
         adapter.close()
+        _checkpoint()
 
-    out_json = run_dir / "summary.json"
-    out_json.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     return out_json, summary

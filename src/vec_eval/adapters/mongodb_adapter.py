@@ -91,7 +91,7 @@ class MongoDBAdapter(VectorDBAdapter):
             return
         self.col.insert_many([self._to_doc(d) for d in docs], ordered=False)
 
-    def _wait_search_index_ready(self, index_name: str, timeout_sec: float = 1800.0) -> float:
+    def _wait_search_index_ready(self, index_name: str, timeout_sec: float = 5400.0) -> float:
         assert self.col is not None
         t0 = time.perf_counter()
         while time.perf_counter() - t0 < timeout_sec:

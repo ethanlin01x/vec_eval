@@ -4,6 +4,7 @@
 
 - **Phase 1（單節點基準 `4 CPU / 16 GiB`）**：Ingestion（A1–A3）、Retrieval（B1–B4）、秒級即時可見性（Freshness）、四段 Metadata Filter、量化壓縮與每秒 CPU / Memory 資源監控（詳見 [docs/experiment_design.md](docs/experiment_design.md)）。
 - **Phase 2（大規模水平分片 Sharding `S = 1 / 2 / 4`）**：Strong / Weak Scaling、`Hash(doc_id)` Scatter-Gather vs. `Hash(tenant_id)` Targeted Routing、熱點租戶爆量（S3）、跨分片 Recall 與 BM25 IDF 漂移（S5）、每分片 CPU / Memory 偏斜監控（詳見 [docs/sharding_experiment_design.md](docs/sharding_experiment_design.md)）。
+- **完整操作與數據判讀手冊**：一步步執行 Stage 0–5 實驗與解讀各項指標，請直接參考 **[docs/runbook.md](docs/runbook.md)**。
 
 ---
 

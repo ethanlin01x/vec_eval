@@ -178,7 +178,7 @@ helm uninstall vec-pg -n vec-eval
 | **B1 純 ANN Pareto** | • `recall_at_k`（K=10, 50）<br>• `latency.p50_ms / p95_ms / p99_ms`、`qps`<br>• `charts/ann_pareto.png` | • **公平比較法**：在 Pareto 圖上畫一條 `Recall@10 = 0.95` 垂直線，比較三家達標時的 **p95 延遲、QPS 與 RAM 用量**。<br>• 同時看 `K=50`（未來應用層做 RRF 融合時的候選集成本）。 |
 | **B2 純 FTS / BM25（原文分層）** | • `en` / `zh` / `mixed` 各層的：<br>  - `hit_rate`、`avg_hits_returned`<br>  - `latency.p50_ms / p95_ms`、`qps` | • 比較三家「直接吃中英原文」的能力。<br>• **紅旗**：若某引擎 `en` 命中率高但 `zh` 命中率極低（例如 PG 原生 `tsvector('simple')` 對無空白中文句），這就是選型時必須正視的原生能力落差。 |
 | **B3 Metadata Filter（50% → 0.1%）** | • `filter_50 / 10 / 1 / 0_1` 的：<br>  - `recall_at_k`、`underfill_rate`<br>  - `latency.p95_ms`、`qps`<br>• `charts/filtered_selectivity.png` | • **最容易分出高下的測試**：觀察過濾嚴格到 `1% / 0.1%` 時：<br>  1. `recall_at_k` 是否斷崖下跌？<br>  2. `underfill_rate` 是否 > 0（代表 post-filter 掃完候選仍湊不滿 10 筆）？<br>  3. `p95_ms` 是否比無過濾慢上數倍？ |
-| **B4 併發壓測與邊寫邊讀** | • `ann_concurrency` / `fts_concurrency`（`c=1..64`）的 `qps` 與 `p99_ms`<br>• `mixed_workload.ann_latency.p99_ms`、`fts_latency.p99_ms`<br>• `resources.cpu_cores_max` | • 找出 QPS 飽和點與 **CPU 滿載（4.0 cores）前的最大安全併發數**。<br>• 比對「純讀 p99」vs.「邊寫邊讀 p99」，量化背景寫入與 segment merge / vacuum 造成的 **尾延遲抖動（Jitter）**。 |
+| **B4 高併發請求回應壓測（Closed-Loop + Open-Loop + Mixed）** | • **Closed-Loop（`c=1..128` 持續壓測）**：`ann_concurrency`、`fts_concurrency`、`ann_filtered_concurrency` 的 `qps`、`p50/p95/p99_ms`、`error_rate`、`sla_pass_rate`（`<50/100/200ms`）<br>• **Open-Loop（目標 QPS 到達率）**：`target_qps` vs. `achieved_qps`、`e2e_latency.p95/p99_ms` vs. `service_latency.p95_ms`、`dropped_overload_count`<br>• **Mixed Workload**：邊寫邊讀下的前景 `p99_ms`<br>• 圖表：`charts/concurrency_response.png` | • **看拐點（Knee Point）**：在 `concurrency_response.png` 中找出「QPS 停止成長但 p95/p99 開始垂直飆升」的併發數，即該 DB 在 `4C/16G` 下的最大安全併發。<br>• **看 Coordinated Omission**：在 Open-Loop 報表中，一旦 `e2e_latency.p95` 明顯大於 `service_latency.p95` 或 `achieved_qps < target_qps`，代表請求已開始在佇列排隊堆積。<br>• **紅旗**：任何併發階梯出現 `error_rate > 0%`、或 `SLA <100ms` 跌破 95%，即超過線上可接受承載上限。 |
 | **B5 量化壓縮（FP32 vs. FP16 / Int8 / Binary）** | • 不同 `--quantization` 下的：<br>  - `mem_gib_max` 節省比例<br>  - `recall_at_k` 掉幅<br>  - `p95_ms` 與 `index_timings_sec` 改善幅度 | • 評估在 16 GiB 單機預算下，哪個量化等級能在 **Recall@10 損失 < 1–2%** 的前提下大幅降低 RAM 壓力並提升 QPS。 |
 
 ---
@@ -258,6 +258,7 @@ reports/
 └── charts/
     ├── ann_pareto.png            # Recall@10 vs p95 Latency Pareto 曲線
     ├── filtered_selectivity.png  # 50% -> 0.1% 過濾 Recall 與延遲曲線
+    ├── concurrency_response.png  # Concurrent Requests vs QPS 與 p95/p99 拐點曲線
     ├── resource_peaks.png        # 跨 DB 峰值 CPU / Memory 對比（含 4C/16G 紅線）
     ├── sharding_scaling.png      # S=1/2/4 寫入加速、延遲與 QPS 擴展曲線
     └── sharding_skew.png         # Doc / CPU / Memory 熱點分片偏斜對比圖

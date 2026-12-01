@@ -174,7 +174,7 @@ def run_benchmark(
             )
 
         if "b4" in phases and q_bundle is not None:
-            log(f"Running B4 Concurrency & Mixed Read/Write on {db}...")
+            log(f"Running B4 Concurrent Requests (Closed-Loop + Open-Loop + Mixed) on {db}...")
             summary["phases"]["b4"] = run_b4_concurrency_and_mixed(
                 adapter=adapter,
                 q_bundle=q_bundle,
@@ -185,6 +185,11 @@ def run_benchmark(
                 mixed_write_rate_dps=ret.mixed_write_rate_dps,
                 mixed_duration_sec=ret.mixed_duration_sec,
                 monitor=monitor,
+                concurrency_duration_sec=ret.concurrency_duration_sec,
+                sla_thresholds_ms=ret.concurrency_sla_ms,
+                open_loop_target_qps=ret.open_loop_target_qps,
+                open_loop_duration_sec=ret.open_loop_duration_sec,
+                open_loop_max_workers=ret.open_loop_max_workers,
             )
 
         if "s3" in phases and q_bundle is not None:

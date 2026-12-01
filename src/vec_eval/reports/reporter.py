@@ -132,6 +132,54 @@ def _plot_resource_peaks(runs_by_db: dict[str, dict[str, Any]], out_path: Path) 
     return True
 
 
+def _plot_concurrency_response(runs_by_db: dict[str, dict[str, Any]], out_path: Path) -> bool:
+    """Plot Concurrent Requests vs QPS and p95/p99 Latency (Hockey-Stick Knee Curve)."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.5))
+    plotted = False
+
+    for db_name, data in runs_by_db.items():
+        ann_c = data.get("phases", {}).get("b4", {}).get("ann_concurrency", {})
+        if not ann_c:
+            continue
+        pts = sorted(
+            (
+                int(row["concurrency"]),
+                float(row["latency"]["qps"]),
+                float(row["latency"]["p95_ms"]),
+                float(row["latency"]["p99_ms"]),
+            )
+            for row in ann_c.values()
+        )
+        if not pts:
+            continue
+        xs = [p[0] for p in pts]
+        ax1.plot(xs, [p[1] for p in pts], marker="o", label=db_name)
+        ax2.plot(xs, [p[2] for p in pts], marker="o", label=f"{db_name} p95")
+        ax2.plot(xs, [p[3] for p in pts], marker="^", linestyle="--", alpha=0.75, label=f"{db_name} p99")
+        plotted = True
+
+    if not plotted:
+        plt.close(fig)
+        return False
+
+    ax1.set_title("Concurrent Requests vs Achieved QPS (ANN)")
+    ax1.set_xlabel("Concurrent Requests")
+    ax1.set_ylabel("Achieved QPS")
+    ax1.grid(True, linestyle="--", alpha=0.5)
+    ax1.legend()
+
+    ax2.set_title("Concurrent Requests vs Tail Latency (Knee Curve)")
+    ax2.set_xlabel("Concurrent Requests")
+    ax2.set_ylabel("Latency (ms)")
+    ax2.grid(True, linestyle="--", alpha=0.5)
+    ax2.legend()
+
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=150)
+    plt.close(fig)
+    return True
+
+
 def generate_comparison_report(
     results_dir: str | Path,
     output_dir: str | Path,
@@ -149,6 +197,7 @@ def generate_comparison_report(
     has_pareto = _plot_ann_pareto(runs_by_db, charts_dir / "ann_pareto.png")
     has_filter = _plot_filtered_selectivity(runs_by_db, charts_dir / "filtered_selectivity.png")
     has_res = _plot_resource_peaks(runs_by_db, charts_dir / "resource_peaks.png")
+    has_conc = _plot_concurrency_response(runs_by_db, charts_dir / "concurrency_response.png")
 
     lines: list[str] = [
         "# Vector & Full-Text DB Benchmark Comparison Report",
@@ -251,12 +300,65 @@ def generate_comparison_report(
                 f"{fmt_val(lat.get('p95_ms'))} | {fmt_val(lat.get('qps'))} | {fmt_resource_summary(r.get('resources'))} |"
             )
 
-    if has_pareto or has_filter or has_res:
-        lines.extend(["", "## 6. Charts", ""])
+    lines.extend(
+        [
+            "",
+            "## 6. Concurrent Requests Response (B4 — Closed-Loop Sustained Load)",
+            "",
+            "| DB (Quant) | Workload | Concurrency | QPS | p50 (ms) | p95 (ms) | p99 (ms) | Error % | SLA <100ms | CPU/RAM |",
+            "| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |",
+        ]
+    )
+    for db_key, data in runs_by_db.items():
+        b4 = data.get("phases", {}).get("b4", {})
+        for w_label, bucket_key in [
+            ("ANN", "ann_concurrency"),
+            ("FTS", "fts_concurrency"),
+            ("ANN+Filter(1%)", "ann_filtered_concurrency"),
+        ]:
+            bucket = b4.get(bucket_key, {})
+            for _, row in sorted(bucket.items(), key=lambda kv: int(kv[1].get("concurrency", 0))):
+                lat = row.get("latency", {})
+                err_pct = float(lat.get("error_rate", 0.0)) * 100.0
+                sla100 = lat.get("sla_pass_rate", {}).get("under_100ms")
+                sla_str = f"{sla100 * 100:.1f}%" if sla100 is not None else "N/A"
+                lines.append(
+                    f"| {db_key} | {w_label} | {row.get('concurrency')} | {fmt_val(lat.get('qps'))} | "
+                    f"{fmt_val(lat.get('p50_ms'))} | {fmt_val(lat.get('p95_ms'))} | {fmt_val(lat.get('p99_ms'))} | "
+                    f"{err_pct:.2f}% | {sla_str} | {fmt_resource_summary(row.get('resources'))} |"
+                )
+
+    lines.extend(
+        [
+            "",
+            "## 7. Open-Loop Target-QPS Saturation (B4 — Avoiding Coordinated Omission)",
+            "",
+            "| DB (Quant) | Target QPS | Achieved QPS | E2E p95 (ms) | E2E p99 (ms) | Service p95 (ms) | Err/Drop % | SLA <100ms | CPU/RAM |",
+            "| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |",
+        ]
+    )
+    for db_key, data in runs_by_db.items():
+        ol = data.get("phases", {}).get("b4", {}).get("open_loop_ann", {})
+        for _, row in sorted(ol.items(), key=lambda kv: int(kv[1].get("target_qps", 0))):
+            e2e = row.get("e2e_latency", {})
+            svc = row.get("service_latency", {})
+            err_pct = float(e2e.get("error_rate", 0.0)) * 100.0
+            sla100 = e2e.get("sla_pass_rate", {}).get("under_100ms")
+            sla_str = f"{sla100 * 100:.1f}%" if sla100 is not None else "N/A"
+            lines.append(
+                f"| {db_key} | {row.get('target_qps')} | {fmt_val(row.get('achieved_qps'))} | "
+                f"{fmt_val(e2e.get('p95_ms'))} | {fmt_val(e2e.get('p99_ms'))} | {fmt_val(svc.get('p95_ms'))} | "
+                f"{err_pct:.2f}% | {sla_str} | {fmt_resource_summary(row.get('resources'))} |"
+            )
+
+    if has_pareto or has_filter or has_res or has_conc:
+        lines.extend(["", "## 8. Charts", ""])
         if has_pareto:
             lines.append("![ANN Pareto](charts/ann_pareto.png)")
         if has_filter:
             lines.append("![Filtered Selectivity](charts/filtered_selectivity.png)")
+        if has_conc:
+            lines.append("![Concurrent Requests Response](charts/concurrency_response.png)")
         if has_res:
             lines.append("![Resource Peaks](charts/resource_peaks.png)")
 

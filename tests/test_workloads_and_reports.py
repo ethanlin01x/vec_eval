@@ -71,8 +71,17 @@ def test_phase1_workloads_and_comparison_report(tmp_path: Path) -> None:
         mixed_write_rate_dps=5,
         mixed_duration_sec=1,
         monitor=mon,
+        concurrency_duration_sec=1,
+        sla_thresholds_ms=[50, 100, 200],
+        open_loop_target_qps=[20],
+        open_loop_duration_sec=1,
+        open_loop_max_workers=8,
     )
-    assert b4["ann_concurrency"]["c_2"]["latency"]["count"] == 15
+    assert b4["ann_concurrency"]["c_2"]["latency"]["count"] > 0
+    assert b4["ann_concurrency"]["c_2"]["latency"]["error_rate"] == 0.0
+    assert "under_100ms" in b4["ann_concurrency"]["c_2"]["latency"]["sla_pass_rate"]
+    assert b4["ann_filtered_concurrency"]["c_2"]["latency"]["count"] > 0
+    assert b4["open_loop_ann"]["qps_20"]["achieved_qps"] > 0
 
     a4 = run_a4_post_churn(adapter, ds["docs_path"], q_bundle, dims, ann_effort=40, churn_ratio=0.1, monitor=mon)
     assert a4["deleted_docs"] == 18
@@ -90,8 +99,12 @@ def test_phase1_workloads_and_comparison_report(tmp_path: Path) -> None:
 
     rep_path = generate_comparison_report(tmp_path / "results", tmp_path / "reports")
     assert rep_path.exists()
-    assert "Ingestion Summary" in rep_path.read_text(encoding="utf-8")
+    rep_content = rep_path.read_text(encoding="utf-8")
+    assert "Ingestion Summary" in rep_content
+    assert "Concurrent Requests Response" in rep_content
+    assert "Open-Loop Target-QPS Saturation" in rep_content
     assert (tmp_path / "reports" / "charts" / "ann_pareto.png").exists()
+    assert (tmp_path / "reports" / "charts" / "concurrency_response.png").exists()
 
 
 def test_phase2_sharding_workloads_and_report(tmp_path: Path) -> None:

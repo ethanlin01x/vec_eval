@@ -19,6 +19,12 @@ def build_adapter(
     shard_count = cfg.sharding.shard_count
     routing = routing_override or cfg.sharding.routing_strategy
     k_mult = cfg.sharding.per_shard_k_multiplier
+    ret = cfg.workloads.retrieval
+    pool_size = max(
+        64,
+        max(ret.concurrency_levels, default=16) + 16,
+        ret.open_loop_max_workers,
+    )
 
     if db == "postgres":
         c = cfg.connections.postgres
@@ -29,6 +35,7 @@ def build_adapter(
                     table_name=c.table_name,
                     hnsw_m=c.hnsw_m,
                     hnsw_ef_construction=c.hnsw_ef_construction,
+                    pool_max_size=pool_size,
                 )
                 for dsn in c.shard_dsns[:shard_count]
             ]
@@ -48,6 +55,7 @@ def build_adapter(
                 table_name=c.table_name,
                 hnsw_m=c.hnsw_m,
                 hnsw_ef_construction=c.hnsw_ef_construction,
+                pool_max_size=pool_size,
             ),
             1,
             routing,
@@ -61,6 +69,7 @@ def build_adapter(
                     uri=uri,
                     database=c.database,
                     collection=c.collection,
+                    max_pool_size=pool_size,
                 )
                 for uri in c.shard_uris[:shard_count]
             ]
@@ -79,6 +88,7 @@ def build_adapter(
                 uri=c.uri,
                 database=c.database,
                 collection=c.collection,
+                max_pool_size=pool_size,
             ),
             1,
             routing,
@@ -93,6 +103,7 @@ def build_adapter(
                 refresh_interval=c.refresh_interval,
                 hnsw_m=c.hnsw_m,
                 hnsw_ef_construction=c.hnsw_ef_construction,
+                pool_maxsize=pool_size,
                 number_of_shards=shard_count,
                 routing_strategy=routing,
             ),

@@ -55,7 +55,12 @@ workloads:
       postgres: [20, 40, 80, 120, 200, 300]
       mongodb: [50, 100, 200, 400, 800]
       elasticsearch: [50, 100, 200, 400, 800]
-    concurrency_levels: [1, 8, 16, 32, 64]
+    concurrency_levels: [1, 8, 16, 32, 64, 128]
+    concurrency_duration_sec: 30
+    concurrency_sla_ms: [50, 100, 200]
+    open_loop_target_qps: [25, 50, 100, 200, 400]
+    open_loop_duration_sec: 20
+    open_loop_max_workers: 128
     mixed_concurrency: 16
     mixed_write_rate_dps: 100
     mixed_duration_sec: 60

@@ -83,6 +83,11 @@ class RetrievalWorkloadConfig(BaseModel):
         }
     )
     concurrency_levels: list[int] = Field(default_factory=lambda: [1, 4, 8])
+    concurrency_duration_sec: int = Field(default=10, ge=1)
+    concurrency_sla_ms: list[int] = Field(default_factory=lambda: [50, 100, 200])
+    open_loop_target_qps: list[int] = Field(default_factory=lambda: [10, 50, 100])
+    open_loop_duration_sec: int = Field(default=10, ge=1)
+    open_loop_max_workers: int = Field(default=128, ge=1)
     mixed_concurrency: int = Field(default=4, ge=1)
     mixed_write_rate_dps: int = Field(default=20, ge=1)
     mixed_duration_sec: int = Field(default=20, ge=1)

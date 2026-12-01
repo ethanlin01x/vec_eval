@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from collections.abc import Callable
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -225,6 +226,146 @@ def run_b3_filtered(
     return {"ann_filtered": ann_results, "fts_filtered": fts_results}
 
 
+def _summarize_concurrent_run(
+    latencies_ms: list[float],
+    errors: int,
+    duration_sec: float,
+    sla_thresholds_ms: list[int],
+) -> dict[str, Any]:
+    """Summarize latency percentiles, throughput, error rate, and SLA compliance."""
+    stats = summarize_latencies(latencies_ms, duration_sec=duration_sec)
+    total_attempts = len(latencies_ms) + errors
+    sla_pass: dict[str, float] = {}
+    if latencies_ms:
+        arr = np.asarray(latencies_ms, dtype=np.float64)
+        for ms in sla_thresholds_ms:
+            sla_pass[f"under_{ms}ms"] = round(float(np.mean(arr <= ms)), 4)
+    else:
+        for ms in sla_thresholds_ms:
+            sla_pass[f"under_{ms}ms"] = 0.0
+
+    stats["error_count"] = int(errors)
+    stats["error_rate"] = round(errors / max(1, total_attempts), 5)
+    stats["sla_pass_rate"] = sla_pass
+    return stats
+
+
+def _run_sustained_closed_loop(
+    concurrency: int,
+    duration_sec: float,
+    fn: Callable[[int], None],
+    sla_thresholds_ms: list[int],
+    phase_name: str,
+    monitor: ResourceMonitor,
+) -> dict[str, Any]:
+    """Run `concurrency` workers continuously for `duration_sec` to capture steady-state response."""
+    stop_ev = threading.Event()
+    latencies: list[float] = []
+    errors = 0
+    lock = threading.Lock()
+
+    def _worker(worker_id: int) -> None:
+        nonlocal errors
+        local_lats: list[float] = []
+        local_errs = 0
+        seq = worker_id
+        while not stop_ev.is_set():
+            qt0 = time.perf_counter()
+            try:
+                fn(seq)
+                local_lats.append((time.perf_counter() - qt0) * 1000.0)
+            except Exception:
+                local_errs += 1
+            seq += concurrency
+        with lock:
+            latencies.extend(local_lats)
+            errors += local_errs
+
+    with monitor.track(phase_name) as res_stats:
+        t0 = time.perf_counter()
+        with ThreadPoolExecutor(max_workers=concurrency) as ex:
+            futs = [ex.submit(_worker, w) for w in range(concurrency)]
+            time.sleep(duration_sec)
+            stop_ev.set()
+            for f in futs:
+                f.result()
+        elapsed = time.perf_counter() - t0
+
+    return {
+        "concurrency": concurrency,
+        "duration_sec": round(elapsed, 3),
+        "latency": _summarize_concurrent_run(latencies, errors, elapsed, sla_thresholds_ms),
+        "resources": res_stats,
+    }
+
+
+def _run_open_loop_target_qps(
+    target_qps: int,
+    duration_sec: float,
+    max_workers: int,
+    fn: Callable[[int], None],
+    sla_thresholds_ms: list[int],
+    phase_name: str,
+    monitor: ResourceMonitor,
+) -> dict[str, Any]:
+    """Open-loop arrival-rate test avoiding Coordinated Omission (measures queue + service latency)."""
+    e2e_lats: list[float] = []
+    svc_lats: list[float] = []
+    errors = 0
+    lock = threading.Lock()
+    interval = 1.0 / float(max(1, target_qps))
+    total_scheduled = max(1, int(target_qps * duration_sec))
+    inflight_limit = max_workers * 4
+    sem = threading.BoundedSemaphore(inflight_limit)
+
+    def _dispatch_one(seq: int, scheduled_t: float) -> None:
+        nonlocal errors
+        exec_t0 = time.perf_counter()
+        try:
+            fn(seq)
+            done_t = time.perf_counter()
+            with lock:
+                e2e_lats.append((done_t - scheduled_t) * 1000.0)
+                svc_lats.append((done_t - exec_t0) * 1000.0)
+        except Exception:
+            with lock:
+                errors += 1
+        finally:
+            sem.release()
+
+    dropped = 0
+    with monitor.track(phase_name) as res_stats:
+        start_t = time.perf_counter()
+        futs: list[Future[None]] = []
+        with ThreadPoolExecutor(max_workers=max_workers) as ex:
+            for seq in range(total_scheduled):
+                sched_t = start_t + seq * interval
+                now = time.perf_counter()
+                if sched_t > now:
+                    time.sleep(sched_t - now)
+                if not sem.acquire(blocking=False):
+                    dropped += 1
+                    continue
+                futs.append(ex.submit(_dispatch_one, seq, sched_t))
+            for f in futs:
+                f.result()
+        elapsed = time.perf_counter() - start_t
+
+    total_errors = errors + dropped
+    e2e_summary = _summarize_concurrent_run(e2e_lats, total_errors, elapsed, sla_thresholds_ms)
+    svc_summary = summarize_latencies(svc_lats, duration_sec=elapsed)
+    return {
+        "target_qps": target_qps,
+        "scheduled_requests": total_scheduled,
+        "dropped_overload_count": dropped,
+        "duration_sec": round(elapsed, 3),
+        "achieved_qps": e2e_summary["qps"],
+        "e2e_latency": e2e_summary,
+        "service_latency": svc_summary,
+        "resources": res_stats,
+    }
+
+
 def run_b4_concurrency_and_mixed(
     adapter: VectorDBAdapter,
     q_bundle: dict[str, Any],
@@ -235,71 +376,69 @@ def run_b4_concurrency_and_mixed(
     mixed_write_rate_dps: int,
     mixed_duration_sec: int,
     monitor: ResourceMonitor,
+    concurrency_duration_sec: int = 10,
+    sla_thresholds_ms: list[int] | None = None,
+    open_loop_target_qps: list[int] | None = None,
+    open_loop_duration_sec: int = 10,
+    open_loop_max_workers: int = 64,
 ) -> dict[str, Any]:
-    """B4: Multi-client concurrent read saturation + mixed concurrent read/write jitter."""
+    """B4: Sustained closed-loop concurrency ramp, open-loop target-QPS saturation, and mixed R/W."""
     q_vecs = q_bundle["query_embedding"]
     q_mixed = q_bundle["query_text_mixed"]
     n_q = len(q_vecs)
+    sla_ms = sla_thresholds_ms or [50, 100, 200]
+    filt_1pct = q_bundle["filters"].get("filter_1", {"status": "active"})
 
     ann_conc: dict[str, Any] = {}
     fts_conc: dict[str, Any] = {}
+    ann_filt_conc: dict[str, Any] = {}
 
     for c in concurrency_levels:
-        # Concurrent ANN
-        latencies: list[float] = []
-        lock = threading.Lock()
+        ann_conc[f"c_{c}"] = _run_sustained_closed_loop(
+            concurrency=c,
+            duration_sec=float(concurrency_duration_sec),
+            fn=lambda idx: adapter.search_ann(q_vecs[idx % n_q], k=10, effort=ann_effort),
+            sla_thresholds_ms=sla_ms,
+            phase_name=f"B4_ann_c{c}",
+            monitor=monitor,
+        )
+        fts_conc[f"c_{c}"] = _run_sustained_closed_loop(
+            concurrency=c,
+            duration_sec=float(concurrency_duration_sec),
+            fn=lambda idx: adapter.search_fts(q_mixed[idx % n_q], k=10),
+            sla_thresholds_ms=sla_ms,
+            phase_name=f"B4_fts_c{c}",
+            monitor=monitor,
+        )
+        ann_filt_conc[f"c_{c}"] = _run_sustained_closed_loop(
+            concurrency=c,
+            duration_sec=float(concurrency_duration_sec),
+            fn=lambda idx, f=filt_1pct: adapter.search_ann(
+                q_vecs[idx % n_q], k=10, effort=ann_effort, filters=f
+            ),
+            sla_thresholds_ms=sla_ms,
+            phase_name=f"B4_ann_filt1pct_c{c}",
+            monitor=monitor,
+        )
 
-        def _ann_task(
-            idx: int,
-            out_lats: list[float] = latencies,
-            out_lock: threading.Lock = lock,
-        ) -> None:
-            qt0 = time.perf_counter()
-            adapter.search_ann(q_vecs[idx % n_q], k=10, effort=ann_effort)
-            dt = (time.perf_counter() - qt0) * 1000.0
-            with out_lock:
-                out_lats.append(dt)
-
-        with monitor.track(f"B4_ann_c{c}") as res_stats:
-            t0 = time.perf_counter()
-            with ThreadPoolExecutor(max_workers=c) as ex:
-                list(ex.map(_ann_task, range(n_q)))
-            elapsed = time.perf_counter() - t0
-        ann_conc[f"c_{c}"] = {
-            "concurrency": c,
-            "latency": summarize_latencies(latencies, duration_sec=elapsed),
-            "resources": res_stats,
-        }
-
-        # Concurrent FTS
-        lat_fts: list[float] = []
-
-        def _fts_task(
-            idx: int,
-            out_lats: list[float] = lat_fts,
-            out_lock: threading.Lock = lock,
-        ) -> None:
-            qt0 = time.perf_counter()
-            adapter.search_fts(q_mixed[idx % n_q], k=10)
-            dt = (time.perf_counter() - qt0) * 1000.0
-            with out_lock:
-                out_lats.append(dt)
-
-        with monitor.track(f"B4_fts_c{c}") as res_fts:
-            t0 = time.perf_counter()
-            with ThreadPoolExecutor(max_workers=c) as ex:
-                list(ex.map(_fts_task, range(n_q)))
-            elapsed = time.perf_counter() - t0
-        fts_conc[f"c_{c}"] = {
-            "concurrency": c,
-            "latency": summarize_latencies(lat_fts, duration_sec=elapsed),
-            "resources": res_fts,
-        }
+    open_loop_results: dict[str, Any] = {}
+    for t_qps in open_loop_target_qps or []:
+        open_loop_results[f"qps_{t_qps}"] = _run_open_loop_target_qps(
+            target_qps=int(t_qps),
+            duration_sec=float(open_loop_duration_sec),
+            max_workers=int(open_loop_max_workers),
+            fn=lambda idx: adapter.search_ann(q_vecs[idx % n_q], k=10, effort=ann_effort),
+            sla_thresholds_ms=sla_ms,
+            phase_name=f"B4_openloop_qps{t_qps}",
+            monitor=monitor,
+        )
 
     # Mixed read + sustained background write workload
     stop_ev = threading.Event()
     mixed_ann_lats: list[float] = []
     mixed_fts_lats: list[float] = []
+    mixed_ann_errs = 0
+    mixed_fts_errs = 0
     bg_written_ids: list[str] = []
     m_lock = threading.Lock()
 
@@ -326,20 +465,29 @@ def run_b4_concurrency_and_mixed(
                 stop_ev.wait(rem)
 
     def _mixed_reader(worker_id: int) -> None:
+        nonlocal mixed_ann_errs, mixed_fts_errs
         i = worker_id
         while not stop_ev.is_set():
             if i % 2 == 0:
                 qt0 = time.perf_counter()
-                adapter.search_ann(q_vecs[i % n_q], k=10, effort=ann_effort)
-                dt = (time.perf_counter() - qt0) * 1000.0
-                with m_lock:
-                    mixed_ann_lats.append(dt)
+                try:
+                    adapter.search_ann(q_vecs[i % n_q], k=10, effort=ann_effort)
+                    dt = (time.perf_counter() - qt0) * 1000.0
+                    with m_lock:
+                        mixed_ann_lats.append(dt)
+                except Exception:
+                    with m_lock:
+                        mixed_ann_errs += 1
             else:
                 qt0 = time.perf_counter()
-                adapter.search_fts(q_mixed[i % n_q], k=10)
-                dt = (time.perf_counter() - qt0) * 1000.0
-                with m_lock:
-                    mixed_fts_lats.append(dt)
+                try:
+                    adapter.search_fts(q_mixed[i % n_q], k=10)
+                    dt = (time.perf_counter() - qt0) * 1000.0
+                    with m_lock:
+                        mixed_fts_lats.append(dt)
+                except Exception:
+                    with m_lock:
+                        mixed_fts_errs += 1
             i += mixed_concurrency
 
     with monitor.track(f"B4_mixed_c{mixed_concurrency}_w{mixed_write_rate_dps}") as res_mixed:
@@ -355,20 +503,25 @@ def run_b4_concurrency_and_mixed(
         elapsed = time.perf_counter() - t0
         writer_t.join(timeout=5.0)
 
-    # Cleanup mixed-write docs
     for start in range(0, len(bg_written_ids), 500):
         adapter.delete(bg_written_ids[start : start + 500])
 
     return {
         "ann_concurrency": ann_conc,
         "fts_concurrency": fts_conc,
+        "ann_filtered_concurrency": ann_filt_conc,
+        "open_loop_ann": open_loop_results,
         "mixed_workload": {
             "concurrency": mixed_concurrency,
             "target_write_rate_dps": mixed_write_rate_dps,
             "actual_docs_written": len(bg_written_ids),
             "duration_sec": round(elapsed, 3),
-            "ann_latency": summarize_latencies(mixed_ann_lats, duration_sec=elapsed),
-            "fts_latency": summarize_latencies(mixed_fts_lats, duration_sec=elapsed),
+            "ann_latency": _summarize_concurrent_run(
+                mixed_ann_lats, mixed_ann_errs, elapsed, sla_ms
+            ),
+            "fts_latency": _summarize_concurrent_run(
+                mixed_fts_lats, mixed_fts_errs, elapsed, sla_ms
+            ),
             "resources": res_mixed,
         },
     }

@@ -166,9 +166,15 @@ Standardized Columns:
 
 - **指標**：各選擇率下的 **Recall@10**、**結果不足 K 筆比率**、**p50 / p95 / p99 Latency**。
 
-#### B4. 併發壓測與邊寫邊讀（Concurrency & Mixed Workload）
-- **純讀併發**：Concurrency = `1, 8, 16, 32, 64`（分別測 ANN、FTS 及帶 Filter 版本），找出 QPS 上限與 **p99 尾延遲**。
-- **混合讀寫（Mixed Workload）**：前景維持 16 併發查詢，背景同時以 `50 / 200 docs/sec` 寫入並維持秒級可見設定，觀察前景 **p99 抖動（Jitter）**、背景 **Freshness 延遲** 與 CPU/RAM 飽和狀況。
+#### B4. 高併發請求回應壓測與邊寫邊讀（Concurrent Requests & Mixed Workload）
+完整刻劃 DB 在多併發請求下的回應曲線、飽和拐點（Hockey-Stick Knee Point）與抗壓穩定性，分為三組子測試：
+1. **Closed-Loop 持續併發階梯壓測（Sustained Concurrency Ramp）**：
+   - 併發數階梯：`Concurrency = 1, 8, 16, 32, 64, 128`，每個階梯**持續壓測固定時長（預設 30 秒）**以進入穩態，分別針對 **純 ANN**、**純 FTS/BM25** 與 **帶 1% 過濾的 ANN (`ANN+Filter`)**。
+   - **量測指標**：Achieved QPS、p50 / p95 / p99 / max Latency、**Error / Timeout Rate**、**SLA 達標率（<50ms / <100ms / <200ms）**，以及穩態 CPU / Memory 消耗；繪製 `concurrency_response.png` 找出吞吐飽和點與延遲拐點。
+2. **Open-Loop 目標到達率壓測（Target-QPS Saturation — 消除 Coordinated Omission）**：
+   - 按固定目標到達率（例 `25 / 50 / 100 / 200 / 400 QPS`）派發請求（不因 DB 變慢而放慢派發），同時量測 **端到端延遲（E2E = 排隊等待 + DB 執行）** 與 **純服務延遲（Service）**、實際達成 QPS 與過載丟棄／錯誤率，精準定位 DB 開始出現佇列堆積的真實 QPS 天花板。
+3. **混合讀寫（Mixed Workload）**：
+   - 前景維持 16 併發讀請求（ANN + FTS），背景同時以 `100 / 200 docs/sec` 持續寫入並維持秒級可見設定，觀察前景 **p99 尾延遲抖動（Jitter）**、錯誤率與 CPU/RAM 飽和狀況。
 
 #### B5. Cold vs. Warm Cache 與向量量化（16 GiB 記憶體關鍵測試）
 - **Cold vs. Warm**：重啟 Pod 清除 Page Cache 後測首 100 筆查詢延遲，對比預熱 500 筆後的穩態延遲。

@@ -16,8 +16,8 @@ services:
         soft: 65536
         hard: 65536
     ports:
-      - "9200:9200"
-      - "9300:9300"
+      - "${ES_HOST_PORT:-9200}:9200"
+      - "${ES_TRANSPORT_PORT:-9300}:9300"
     cpus: ${DB_CPUS:-4.0}
     mem_limit: ${DB_MEM_LIMIT:-16g}
     volumes:

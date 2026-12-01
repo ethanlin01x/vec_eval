@@ -9,9 +9,9 @@ services:
       - -c
       - |
         mkdir -p /etc/mongo-auth /etc/mongot-auth
-        echo -n "${MONGO_KEYFILE_CONTENT:-veceval-super-secret-replica-set-keyfile-0123456789}" > /etc/mongo-auth/keyfile
+        echo -n "${MONGO_KEYFILE_CONTENT:-dmVjZXZhbFN1cGVyU2VjcmV0UmVwbGljYVNldEtleUZpbGUwMTIzNDU2Nzg5}" > /etc/mongo-auth/keyfile
         chmod 400 /etc/mongo-auth/keyfile
-        chown 999:999 /etc/mongo-auth/keyfile
+        chown 1000:1000 /etc/mongo-auth/keyfile
         printf "%s" "${MONGOT_PASSWORD:-mongotpass}" > /etc/mongot-auth/passwordFile
         chmod 400 /etc/mongot-auth/passwordFile
         chown 1000:1000 /etc/mongot-auth/passwordFile
@@ -20,14 +20,17 @@ services:
       - mongot_auth:/etc/mongot-auth
 
   mongod:
-    image: mongodb/mongodb-community-server:8.0-ubuntu2204
+    image: mongodb/mongodb-community-server:8.2-ubuntu2204
     container_name: vec-eval-mongod
     depends_on:
       mongo-auth-init:
         condition: service_completed_successfully
-    command: ["mongod", "--config", "/etc/mongod.conf"]
+    environment:
+      GLIBC_TUNABLES: "glibc.pthread.rseq=0"
+    entrypoint: ["mongod"]
+    command: ["--config", "/etc/mongod.conf"]
     ports:
-      - "27017:27017"
+      - "${MONGO_HOST_PORT:-27017}:27017"
     cpus: ${MONGOD_CPUS:-1.5}
     mem_limit: ${MONGOD_MEM_LIMIT:-4g}
     volumes:
@@ -43,8 +46,9 @@ services:
       retries: 20
 
   mongo-rs-init:
-    image: mongodb/mongodb-community-server:8.0-ubuntu2204
+    image: mongodb/mongodb-community-server:8.2-ubuntu2204
     container_name: vec-eval-mongo-rs-init
+    network_mode: "service:mongod"
     depends_on:
       mongod:
         condition: service_healthy
@@ -52,11 +56,10 @@ services:
       MONGO_ADMIN_USER: ${MONGO_ADMIN_USER:-veceval}
       MONGO_ADMIN_PASSWORD: ${MONGO_ADMIN_PASSWORD:-veceval}
       MONGOT_PASSWORD: ${MONGOT_PASSWORD:-mongotpass}
+      MONGO_MEMBER_HOST: "vec-eval-mongod:27017"
     entrypoint: ["/bin/bash", "/scripts/init-rs.sh"]
     volumes:
       - ./mongodb/init-rs.sh:/scripts/init-rs.sh:ro
-    networks:
-      - mongo-net
 
   mongot:
     image: mongodb/mongodb-community-search:latest
@@ -73,7 +76,7 @@ services:
     mem_limit: ${MONGOT_MEM_LIMIT:-12g}
     volumes:
       - mongot_data:/data/mongot
-      - ./mongodb/mongot.conf:/mongot-community/config.default.yml:ro
+      - ./mongodb/mongot.conf:/mongot-on-prem/config.default.yml:ro
       - mongot_auth:/etc/mongot-auth:ro
     networks:
       - mongo-net

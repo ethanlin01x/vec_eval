@@ -5,7 +5,7 @@ spreadShardsAcrossNodes: true
 mongod:
   image:
     repository: mongodb/mongodb-community-server
-    tag: "8.0-ubuntu2204"
+    tag: "8.2-ubuntu2204"
     pullPolicy: IfNotPresent
   wiredTigerCacheSizeGB: 2
   # Combined mongod (1.5 CPU / 4 GiB) + mongot (2.5 CPU / 12 GiB) == 4 CPU / 16 GiB
@@ -44,15 +44,16 @@ auth:
   adminPassword: veceval
   mongotUsername: mongotUser
   mongotPassword: mongotpass
-  keyfileContent: "veceval-super-secret-replica-set-keyfile-0123456789"
+  keyfileContent: "dmVjZXZhbFN1cGVyU2VjcmV0UmVwbGljYVNldEtleUZpbGUwMTIzNDU2Nzg5"
 
 service:
   type: ClusterIP
   port: 27017
   metricsPort: 9946
 
+# Replica set & users are initialized via mongod postStart hook on 127.0.0.1 (localhost exception)
 initJob:
-  enabled: true
+  enabled: false
 
 nodeSelector: {}
 tolerations: []

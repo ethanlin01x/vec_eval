@@ -29,11 +29,12 @@ data:
     syncSource:
       replicaSet:
         hostAndPort: "127.0.0.1:27017"
-        username: {{ .Values.auth.mongotUsername | quote }}
-        passwordFile: "/etc/mongot-auth/passwordFile"
-        authSource: "admin"
-        tls: false
-        readPreference: "primaryPreferred"
+        scramAuth:
+          username: {{ .Values.auth.mongotUsername | quote }}
+          authSource: "admin"
+          passwordFile: "/etc/mongot-auth/passwordFile"
+          tls:
+            enabled: false
     storage:
       dataPath: "/data/mongot"
     server:
@@ -46,3 +47,5 @@ data:
       address: "0.0.0.0:9946"
     healthCheck:
       address: "0.0.0.0:8080"
+    logging:
+      verbosity: INFO

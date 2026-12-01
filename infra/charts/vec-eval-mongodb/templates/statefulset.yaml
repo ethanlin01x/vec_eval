@@ -47,7 +47,7 @@ spec:
             - |
               cp /secrets/keyfile /etc/mongo-auth/keyfile
               chmod 400 /etc/mongo-auth/keyfile
-              chown 999:999 /etc/mongo-auth/keyfile
+              chown 1000:1000 /etc/mongo-auth/keyfile
               cp /secrets/passwordFile /etc/mongot-auth/passwordFile
               chmod 400 /etc/mongot-auth/passwordFile
               chown 1000:1000 /etc/mongot-auth/passwordFile
@@ -63,7 +63,44 @@ spec:
         - name: mongod
           image: "{{ .Values.mongod.image.repository }}:{{ .Values.mongod.image.tag }}"
           imagePullPolicy: {{ .Values.mongod.image.pullPolicy }}
+          env:
+            - name: GLIBC_TUNABLES
+              value: "glibc.pthread.rseq=0"
+          envFrom:
+            - secretRef:
+                name: {{ include "vec-eval-mongodb.name" . }}-auth
           command: ["mongod", "--config", "/etc/mongo-config/mongod.conf"]
+          lifecycle:
+            postStart:
+              exec:
+                command:
+                  - /bin/bash
+                  - -c
+                  - |
+                    (
+                      SVC="{{ include "vec-eval-mongodb.name" . }}"
+                      NS="{{ .Release.Namespace }}"
+                      HOST="$(hostname).${SVC}.${NS}.svc.cluster.local:27017"
+                      for _ in $(seq 1 60); do
+                        mongosh "mongodb://127.0.0.1:27017/?directConnection=true" --quiet --eval "db.adminCommand('ping').ok" >/dev/null 2>&1 && break
+                        sleep 1
+                      done
+                      mongosh "mongodb://127.0.0.1:27017/?directConnection=true" --quiet --eval "
+                        try { rs.status(); } catch (e) {
+                          rs.initiate({_id: 'rs0', members: [{_id: 0, host: '${HOST}'}]});
+                        }
+                      " >/dev/null 2>&1 || true
+                      for _ in $(seq 1 30); do
+                        mongosh "mongodb://127.0.0.1:27017/?directConnection=true" --quiet --eval "db.hello().isWritablePrimary" 2>/dev/null | grep -q "true" && break
+                        sleep 1
+                      done
+                      mongosh "mongodb://127.0.0.1:27017/?directConnection=true" --quiet --eval "
+                        const adminDb = db.getSiblingDB('admin');
+                        try { adminDb.createUser({ user: process.env.MONGO_ADMIN_USER, pwd: process.env.MONGO_ADMIN_PASSWORD, roles: [{ role: 'root', db: 'admin' }] }); } catch (e) {}
+                        adminDb.auth(process.env.MONGO_ADMIN_USER, process.env.MONGO_ADMIN_PASSWORD);
+                        try { adminDb.createUser({ user: process.env.MONGOT_USERNAME, pwd: process.env.MONGOT_PASSWORD, roles: [{ role: 'searchCoordinator', db: 'admin' }, { role: 'readAnyDatabase', db: 'admin' }] }); } catch (e) {}
+                      " >/dev/null 2>&1 || true
+                    ) >/tmp/rs-init.log 2>&1 &
           ports:
             - name: mongodb
               containerPort: 27017
@@ -117,7 +154,7 @@ spec:
             - name: mongot-data
               mountPath: /data/mongot
             - name: config
-              mountPath: /mongot-community/config.default.yml
+              mountPath: /mongot-on-prem/config.default.yml
               subPath: mongot.conf
               readOnly: true
             - name: mongot-auth
